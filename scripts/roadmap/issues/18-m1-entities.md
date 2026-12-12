@@ -12,9 +12,13 @@ Companies, subsidiaries, parents, guarantors, lenders, trustees and other releva
 
 ## Scope
 
-- `entities` package: `LegalEntity` (name, kind enum, jurisdiction, optional LEI)
-- `Ownership` class (parent, subsidiary, % ownership, effective dates) — roles derive from relationships, not stored flags
-- Group structures with multiple subsidiaries
+Aligned with GLEIF LEI records (Level 1 LEI-CDF 3.1; Level 2 RR-CDF 2.1 and Reporting Exceptions 2.1), Open Ownership BODS 0.4 and HR-Open `JurisdictionType`:
+
+- `LegalEntity`: legal and other names, BODS entity type, GLEIF category and status, ISO 20275 legal form, legal jurisdiction, registration authority, LEI and LEI registration, identifiers, addresses, corporate events (including bankruptcy, insolvency and liquidation), successors, reporting exceptions, securities listings, provenance
+- `Jurisdiction`: ISO 3166-1 country codelist, ISO 3166-2 subdivisions, city
+- `OwnershipOrControl`: subject and interested party, BODS interests with exact or banded shares, GLEIF consolidation type, status, accounting standard and periods. Roles derive from these relationships, not stored flags
+- Group structures with multiple subsidiaries and multiple shareholders
+- Natural persons (BODS person records) are a follow-up
 
 ## Acceptance criteria
 

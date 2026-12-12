@@ -11,6 +11,10 @@
 [defaults]
 app_name = "firm"
 operations = ["create", "read", "update", "delete", "list"]
+# Keep model names as written. The default ("Type") strips an HR-Open style
+# suffix, which would give the codelist `AddressType` and the value object
+# `Address` the same generated name.
+type_suffix = ""
 
 # One bounded context for v0.1: an organisation's financial structure and
 # the analyses run over it.

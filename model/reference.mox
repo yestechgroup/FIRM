@@ -1,0 +1,22 @@
+/// FIRM — shared datatypes (package `firm.reference`).
+///
+/// Scalar types that several FIRM packages use as attribute types. Value
+/// objects (addresses, jurisdictions, identifiers, sources) cannot live
+/// here: `.mox` allows `contains` only within one package, and a package is
+/// one file, so each value object sits in the package of the classes that
+/// own it.
+///
+/// Every `firm.*` package maps to the `structure` domain through
+/// `[namespaces.firm]` in domains.toml.
+package firm.reference
+
+/// An instant, as an RFC 3339 date-time (`TIMESTAMPTZ` in Postgres).
+type Timestamp wraps String {
+    format "date-time"
+}
+
+/// A percentage held exactly as a base-10 decimal (`NUMERIC` in Postgres,
+/// `rust_decimal::Decimal` in Rust), never as a float.
+type Percentage wraps String {
+    format "decimal"
+}
