@@ -1,0 +1,56 @@
+# cargo-deny policy (https://embarkstudios.github.io/cargo-deny/).
+# CI runs `cargo deny check` (advisories, licenses, bans, sources) over the
+# FIRM workspace: the hand-written crates plus the codegen wrapper and the
+# ops testkit, which pull in codegraph and pherolang.
+
+[graph]
+all-features = false
+
+[advisories]
+version = 2
+yanked = "deny"
+# Every advisory fails unless listed here with a justification.
+ignore = []
+
+[licenses]
+version = 2
+# Permissive licences only, so every dependency can ship inside an MIT
+# project with no obligations beyond keeping its notice.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "ISC",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+    "CC0-1.0",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+# Workspace crates are publish = false.
+ignore = true
+
+[bans]
+# Duplicate versions come from the codegraph/pherolang trees we don't
+# control: report, don't fail.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# The model toolchain: codegraph and the pherolang family it pins.
+allow-git = [
+    "https://github.com/magick93/codegraph.git",
+    "https://github.com/yestechgroup/pherolang.git",
+    "https://github.com/yestechgroup/restingstate.git",
+    "https://github.com/yestechgroup/dsntk-rs.git",
+]

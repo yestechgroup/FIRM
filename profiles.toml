@@ -58,7 +58,7 @@ generators = [
     # Entity
     "ddl", "sea_orm_entity", "codelist", "dto", "repository", "command",
     "query", "event", "handler", "workflow_action", "media_route", "test",
-    "lifecycle_trait", "domain_types_dto", "domain_types_query_service",
+    "domain_types_dto", "domain_types_query_service",
     # Domain
     "router", "links", "errors", "mox_ops",
     # hurl API contract tests (issue #463) — run by the ops api suite

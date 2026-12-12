@@ -372,7 +372,11 @@ async fn main() -> Result<()> {
             // to flag a drifted scaffold, so the reader can see both sides.
             println!(
                 "INFO wrapper — codegraph rev {}, project templates {}",
-                if CODEGRAPH_REV.is_empty() { "(local path deps)" } else { CODEGRAPH_REV },
+                if CODEGRAPH_REV.is_empty() {
+                    "(local path deps)"
+                } else {
+                    CODEGRAPH_REV
+                },
                 CODEGRAPH_TEMPLATE_REV
             );
             codegraph::init::commands::cmd_doctor(&codegraph::init::commands::DoctorArgs {
