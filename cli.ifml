@@ -1,0 +1,3 @@
+// FIRM CLI commands. Each `command` whose `on run` action names a manual
+// HTTP function (model/firm_api.rosetta) is generated into the CLI.
+// The analysis commands (run / compare / sensitivity) arrive with #51.

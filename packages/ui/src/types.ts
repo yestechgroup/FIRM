@@ -1,0 +1,21 @@
+// Prop types for the vendored UI components. Vendored by `codegraph init`.
+
+export interface DashboardEntity {
+  name: string;
+  path: string;
+  label: string;
+}
+
+export interface DashboardDomain {
+  name: string;
+  label: string;
+  entityCount: number;
+  entities: DashboardEntity[];
+}
+
+/** One `<Select>` option (issue #860). */
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+

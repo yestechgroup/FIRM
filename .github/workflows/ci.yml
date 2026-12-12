@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Regenerate from the model, fail on drift, compile-check the generated app.
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The toolchain comes from rust-toolchain.toml (codegraph's pin).
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            generated
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - name: Generate
+        run: just generate
+      - name: Drift check (model and write-once files committed)
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Regenerating changed tracked files or produced new write-once files:"
+            git status --porcelain
+            git diff
+            exit 1
+          fi
+      - name: Validate project (codegraph doctor)
+        run: just doctor
+      - name: Compile-check the generated app
+        run: just check-generated
+
+  # Hand-written crates: format, lint, test.
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --exclude firm-graph --exclude testkit --all-targets -- -D warnings
+      - run: just test
+
+  # Dependency policy: advisories, licences, bans, sources.
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  # codegraph-ops API suite against Postgres: migrate, CRUD smoke, hurl, RLS.
+  ops-api:
+    runs-on: ubuntu-latest
+    needs: generate
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            generated
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just,hurl
+      - name: Install psql
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Generate
+        run: just generate
+      - name: Run ops API suite
+        run: just api --skip-generate
