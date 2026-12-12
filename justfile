@@ -1,12 +1,12 @@
 # FIRM — scaffolded by `codegraph init`, adapted for FIRM's model layout.
 #
 # Model sources (see ROADMAP.md, "Working with the model"):
-#   model/*.mox             entities (pherolang)
+#   model/<domain>/*.mox    one folder per domain (pherolang)
 #   model/firm_api.rosetta  analysis endpoints as manual HTTP functions
 #   cli.ifml                CLI commands for those functions
 
-# Every .mox package under model/, passed to the wrapper.
-mox_args := `for f in model/*.mox; do printf -- '--mox-files %s ' "$f"; done`
+# Every .mox package in every domain folder under model/.
+mox_args := `for f in model/*/*.mox; do printf -- '--mox-files %s ' "$f"; done`
 model_args := mox_args + "--rosetta-files model/firm_api.rosetta --ifml-files cli.ifml"
 
 default: generate

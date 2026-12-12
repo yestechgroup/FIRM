@@ -3,7 +3,7 @@
 
 app_name = "firm"
 graph_binary = "firm-graph"
-mox_files = ["model/entities.mox"]
+mox_files = ["model/core/core.mox", "model/core/iso.mox", "model/entities/entities.mox", "model/obligations/obligations.mox"]
 rosetta_files = ["model/firm_api.rosetta"]
 # cli.ifml is not a manifest input; run `just generate` first and use
 # --skip-generate when the CLI commands matter.
@@ -39,8 +39,8 @@ database_target = "postgres"
 persistence_provider = "sea_orm"
 
 [smoke]
-entity = "structure/legal-entity"
-create_body = "{\"name\":\"smoke-test\"}"
+entity = "entities/legal-entity"
+create_body = "{\"legal_name\":\"smoke-test\",\"entity_type\":\"registeredEntity\"}"
 
 api_version = "v1"
 

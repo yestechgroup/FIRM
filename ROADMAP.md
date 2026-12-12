@@ -13,9 +13,9 @@ secures what, how claims rank) and the risk layer (default, recovery, loss,
 scenarios). The background is in issue #1 (concept) and issue #3 (product
 brief).
 
-FIRM is **model-driven**. The entities are modelled in **Pherolang**
-(`model/*.mox` for classes and enums, `design/firm.ddd` for aggregates,
-repositories and invariants). **[codegraph](https://github.com/magick93/codegraph)**
+FIRM is **model-driven**. The entities are modelled in **Pherolang**, one
+folder per domain (`model/<domain>/<domain>.mox` for classes and enums,
+`model/<domain>/<domain>.ddd` for aggregates, repositories and invariants). **[codegraph](https://github.com/magick93/codegraph)**
 generates the boilerplate from that model: domain types, Postgres
 persistence, REST API, CRUD UI, CLI, tests and the ops harness. The
 financial logic is hand-written in pure Rust. The analysis endpoints are
@@ -69,7 +69,7 @@ portfolio optimisation.
 ## Architecture at a glance
 
 ```
- model/*.mox + design/firm.ddd ──(firm-graph = codegraph wrapper)──► generated/
+ model/<domain>/*.mox, *.ddd ──(firm-graph = codegraph wrapper)──► generated/
    (source of truth, Pherolang)                                       ├─ domain-types crate (serde, Decimal, garde)
                                                                       ├─ Postgres migrations, SeaORM, repositories
                                                                       ├─ axum REST API (CRUD) + OpenAPI
@@ -117,8 +117,17 @@ Principles (#3 §8):
 ## Working with the model
 
 1. Edit the model sources:
-   - `model/*.mox`: classes, enums, relationships
-   - `design/firm.ddd`: aggregates, repositories, invariants
+   - `model/<domain>/`: one folder per codegraph domain, each with its own
+     Postgres schema, API prefix (`/api/v1/<domain>`) and UI section.
+     `model/core/` holds shared datatypes and the ISO 3166-1 and ISO 4217
+     codelists, `model/entities/` legal entities and group structure,
+     `model/obligations/` financial obligations, capital instruments and
+     their holdings; further domains (securities, ...) get their own
+     folders.
+     - `<domain>.mox`: classes, enums, relationships. A package is one file,
+       and `contains` stays within a package; cross-domain links are
+       `refers`.
+     - `<domain>.ddd`: aggregates, repositories, invariants
    - `model/firm_api.rosetta`: analysis endpoints as `func`s, bound in
      `domains.toml` with `implementation = "manual"`, `exposure = "http"`
    - `cli.ifml`: CLI commands whose `on run` action names a function

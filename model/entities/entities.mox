@@ -1,0 +1,752 @@
+/// FIRM — legal entities and group structure (package `firm.entities`).
+///
+/// The parties to a financial structure (#3 §4.1): companies, subsidiaries,
+/// parents, guarantors, lenders, trustees, funds, branches and state bodies.
+///
+/// Two standards shape this package:
+///
+/// - GLEIF LEI records. Level 1 ("who is who", LEI-CDF 3.1) gives
+///   `LegalEntity` its names, addresses, registration authority, legal
+///   jurisdiction, category, legal form, status, events and LEI
+///   registration. Level 2 ("who owns whom", RR-CDF 2.1 and Reporting
+///   Exceptions 2.1) gives the accounting-consolidation side of
+///   `OwnershipOrControl` and the reasons a parent is not reported.
+/// - Open Ownership BODS 0.4. Its entity record gives the entity type,
+///   identifiers, founding and dissolution dates and public listings; its
+///   relationship record gives `OwnershipOrControl` its subject,
+///   interested party and typed interests with shares.
+///
+/// A party's role is never stored on the entity. "Parent", "subsidiary",
+/// "shareholder" and "controller" come from `OwnershipOrControl` records;
+/// "guarantor", "lender" and "trustee" come from the guarantee, instrument
+/// and security packages. One entity can hold any number of roles.
+///
+/// Natural persons (for example personal guarantors or beneficial owners)
+/// are not modelled yet; BODS person records are the intended source.
+///
+/// Codelist codes keep the spelling of their standard: camelCase for BODS,
+/// UPPER_SNAKE for GLEIF. GLEIF's `NULL` value ("not applicable") is the
+/// field being absent.
+///
+/// This package is the `entities` domain (Postgres schema `entities`, API
+/// prefix `/api/v1/entities`); see domains.toml.
+package firm.entities
+
+// ---------------------------------------------------------------------------
+// Shared value objects: jurisdiction, address, identifier, provenance
+//
+// They follow HR-Open `JurisdictionType` 4.3, GLEIF LEI-CDF 3.1
+// `AddressType`, and BODS 0.4 `Identifier` and `Source` field for field.
+// ---------------------------------------------------------------------------
+
+/// A geographical area and its legal or cultural context: the country,
+/// optionally narrowed to subdivisions and a city. Follows HR-Open
+/// `JurisdictionType`. GLEIF's `LegalJurisdiction` and BODS's
+/// `Jurisdiction.code` are a country code (`GB`) or an ISO 3166-2
+/// subdivision code (`US-DE`); both map onto `country` plus at most one
+/// subdivision.
+class Jurisdiction {
+    /// ISO 3166-1 alpha-2 country code (HR-Open `countryCode`; named
+    /// `country` because codegraph drops a `Code` suffix from codelist
+    /// fields in the API).
+    firm.iso.CountryCode country
+
+    /// Subdivisions of the country, outermost first (state, then county).
+    contains CountrySubdivision [0..*] countrySubdivisions
+
+    /// City, for jurisdictions narrower than a subdivision (for example a
+    /// city-state free zone or a municipal register).
+    String [0..1] city
+}
+
+/// A subdivision of a country: state, province, county, parish, emirate.
+class CountrySubdivision {
+    /// ISO 3166-2 subdivision code, including the country prefix
+    /// (`US-DE`, `GB-SCT`), when the subdivision has one.
+    String [0..1] code { pattern "^[A-Z]{2}-[A-Z0-9]{1,3}$" }
+
+    /// Name of the subdivision ("Delaware").
+    String name { minLength 1 }
+
+    /// The kind of subdivision as ISO 3166-2 names it ("State",
+    /// "Province", "Council area").
+    String [0..1] subdivisionType
+}
+
+/// The role an address plays. BODS `addressType` codes for entities, plus
+/// `headquarters` for GLEIF's `HeadquartersAddress`; a GLEIF
+/// `LegalAddress` is `registered`.
+enum AddressType {
+    /// Registered office (GLEIF `LegalAddress`).
+    registered = 0
+    /// Headquarters (GLEIF `HeadquartersAddress`).
+    headquarters = 1
+    /// Place of business.
+    business = 2
+    /// Address for service of legal documents.
+    service = 3
+    /// Any other address.
+    alternative = 4
+}
+
+/// A postal address, structured as in GLEIF LEI-CDF `AddressType`.
+class Address {
+    /// What the address is for.
+    AddressType addressType
+
+    /// Language of the address text, as a BCP 47 tag (GLEIF `xml:lang`).
+    String [0..1] language
+
+    /// First line of the address (GLEIF `FirstAddressLine`).
+    String firstAddressLine { minLength 1 }
+
+    /// Street number, when given separately from the first line.
+    String [0..1] addressNumber
+
+    /// Number within the building (floor, suite, unit).
+    String [0..1] addressNumberWithinBuilding
+
+    /// Mail routing details ("c/o", "attn.").
+    String [0..1] mailRouting
+
+    /// Up to three further address lines (GLEIF `AdditionalAddressLine`).
+    String [0..*] additionalAddressLines
+
+    /// City or town.
+    String city { minLength 1 }
+
+    /// ISO 3166-2 subdivision code of the region (GLEIF `Region`).
+    String [0..1] region { pattern "^[A-Z]{2}-[A-Z0-9]{1,3}$" }
+
+    /// Country.
+    firm.iso.CountryCode country
+
+    /// Postal code.
+    String [0..1] postalCode
+}
+
+/// An identifier issued by some register or scheme (BODS `Identifier`).
+/// The LEI has its own field on `LegalEntity`; this holds the rest:
+/// company-register numbers, BIC, tax and regulatory identifiers.
+class Identifier {
+    /// The identifier itself, as the scheme issues it (BODS `id`; renamed
+    /// because `id` is every generated table's surrogate key).
+    String identifier { minLength 1 }
+
+    /// The scheme, as an org-id.guide code (`GB-COH` for Companies House).
+    String [0..1] scheme
+
+    /// Human-readable scheme name, for schemes org-id.guide does not list.
+    /// At least one of `scheme` and `schemeName` must be given.
+    String [0..1] schemeName
+
+    /// URI that resolves the identifier, if the scheme provides one.
+    String [0..1] uri
+}
+
+/// Where a fact came from (BODS `sourceType`).
+enum SourceType {
+    /// Declared by the subject itself.
+    selfDeclaration = 0
+    /// Taken from an official register.
+    officialRegister = 1
+    /// Provided by a third party (data vendor, counterparty).
+    thirdParty = 2
+    /// Found by our own research.
+    primaryResearch = 3
+    /// Checked against another source.
+    verified = 4
+}
+
+/// The provenance of a record (BODS `Source`). In a credit model the same
+/// ownership fact weighs differently when self-declared and when taken from
+/// a register.
+class Source {
+    /// The kind of source. BODS lists several at once, typically one type
+    /// plus `verified`; here the type goes in `sourceType` and `verified`
+    /// becomes the flag below. `verified` as the only type is kept as is.
+    SourceType sourceType
+
+    /// Whether the fact has been checked against another source.
+    boolean [0..1] verified
+
+    /// Free-text description of the source.
+    String [0..1] description
+
+    /// Where the source can be found.
+    String [0..1] url
+
+    /// When the data was retrieved from the source.
+    firm.core.Timestamp [0..1] retrievedAt
+
+    /// Who asserted the fact, if not the source itself.
+    String [0..1] assertedBy
+}
+
+// ---------------------------------------------------------------------------
+// Codelists for LegalEntity
+// ---------------------------------------------------------------------------
+
+/// What kind of entity this is (BODS `entityType`).
+enum EntityType {
+    /// Entity on a public register (a company, an LLP).
+    registeredEntity = 0
+    /// Legal entity not on a register (some partnerships, statutory bodies).
+    legalEntity = 1
+    /// Arrangement without legal personality (a trust, a nomination).
+    arrangement = 2
+    /// Entity whose identity is withheld.
+    anonymousEntity = 3
+    /// Entity whose identity is not known.
+    unknownEntity = 4
+    /// A state.
+    state = 5
+    /// Department, agency or other body of a state.
+    stateBody = 6
+}
+
+/// Refines `EntityType` (BODS `entitySubtype`).
+enum EntitySubtype {
+    /// With `stateBody`.
+    governmentDepartment = 0
+    /// With `stateBody`.
+    stateAgency = 1
+    /// With `arrangement` or `legalEntity`.
+    trust = 2
+    /// With `arrangement`.
+    nomination = 3
+    /// With any type.
+    other = 4
+}
+
+/// GLEIF `EntityCategory` (LEI-CDF 3.1).
+enum EntityCategory {
+    GENERAL = 0
+    BRANCH = 1
+    FUND = 2
+    SOLE_PROPRIETOR = 3
+    RESIDENT_GOVERNMENT_ENTITY = 4
+    INTERNATIONAL_ORGANIZATION = 5
+}
+
+/// GLEIF `EntitySubCategory`, for `RESIDENT_GOVERNMENT_ENTITY`.
+enum EntitySubCategory {
+    CENTRAL_GOVERNMENT = 0
+    STATE_GOVERNMENT = 1
+    LOCAL_GOVERNMENT = 2
+    SOCIAL_SECURITY = 3
+}
+
+/// GLEIF `EntityStatus`: whether the entity is still a going legal concern.
+enum EntityStatus {
+    ACTIVE = 0
+    INACTIVE = 1
+}
+
+/// GLEIF name types: `OtherEntityName` and `TransliteratedOtherEntityName`.
+enum EntityNameType {
+    ALTERNATIVE_LANGUAGE_LEGAL_NAME = 0
+    PREVIOUS_LEGAL_NAME = 1
+    TRADING_OR_OPERATING_NAME = 2
+    PREFERRED_ASCII_TRANSLITERATED_LEGAL_NAME = 3
+    AUTO_ASCII_TRANSLITERATED_LEGAL_NAME = 4
+}
+
+/// GLEIF `RegistrationStatus` of an LEI (LEI-CDF 3.1).
+enum LeiRegistrationStatus {
+    PENDING_VALIDATION = 0
+    ISSUED = 1
+    DUPLICATE = 2
+    LAPSED = 3
+    /// Deprecated by GLEIF; kept so older records still load.
+    MERGED = 4
+    RETIRED = 5
+    ANNULLED = 6
+    CANCELLED = 7
+    TRANSFERRED = 8
+    PENDING_TRANSFER = 9
+    PENDING_ARCHIVAL = 10
+}
+
+/// GLEIF `ValidationSources`: how far the LEI data is corroborated.
+enum ValidationSources {
+    PENDING = 0
+    ENTITY_SUPPLIED_ONLY = 1
+    PARTIALLY_CORROBORATED = 2
+    FULLY_CORROBORATED = 3
+}
+
+/// GLEIF `LegalEntityEventType` (LEI-CDF 3.1). The insolvency-related
+/// events (`BANKRUPTCY`, `INSOLVENCY`, `LIQUIDATION`,
+/// `VOLUNTARY_ARRANGEMENT`, `DISSOLUTION`) are the ones FIRM's default and
+/// recovery analysis reads.
+enum LegalEntityEventType {
+    CHANGE_LEGAL_NAME = 0
+    CHANGE_OTHER_NAMES = 1
+    CHANGE_LEGAL_ADDRESS = 2
+    CHANGE_HQ_ADDRESS = 3
+    CHANGE_LEGAL_FORM = 4
+    DEMERGER = 5
+    SPINOFF = 6
+    ABSORPTION = 7
+    ACQUISITION_BRANCH = 8
+    TRANSFORMATION_BRANCH_TO_SUBSIDIARY = 9
+    TRANSFORMATION_SUBSIDIARY_TO_BRANCH = 10
+    TRANSFORMATION_UMBRELLA_TO_STANDALONE = 11
+    BREAKUP = 12
+    MERGERS_AND_ACQUISITIONS = 13
+    BANKRUPTCY = 14
+    LIQUIDATION = 15
+    VOLUNTARY_ARRANGEMENT = 16
+    INSOLVENCY = 17
+    DISSOLUTION = 18
+}
+
+/// GLEIF `LegalEntityEventStatus`.
+enum LegalEntityEventStatus {
+    IN_PROGRESS = 0
+    WITHDRAWN_CANCELLED = 1
+    COMPLETED = 2
+}
+
+/// GLEIF `ValidationDocuments`: the evidence behind an event or relationship.
+enum ValidationDocuments {
+    ACCOUNTS_FILING = 0
+    REGULATORY_FILING = 1
+    SUPPORTING_DOCUMENTS = 2
+    CONTRACTS = 3
+    OTHER_OFFICIAL_DOCUMENTS = 4
+}
+
+/// GLEIF `ExceptionCategory`: which parent is not reported.
+enum ExceptionCategory {
+    DIRECT_ACCOUNTING_CONSOLIDATION_PARENT = 0
+    ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT = 1
+}
+
+/// GLEIF `ExceptionReason` (Reporting Exceptions 2.1): why a parent is not
+/// reported. `NON_PUBLIC` replaced the five reasons marked deprecated;
+/// they are kept so older records still load.
+enum ExceptionReason {
+    NO_LEI = 0
+    NATURAL_PERSONS = 1
+    NON_CONSOLIDATING = 2
+    NO_KNOWN_PERSON = 3
+    NON_PUBLIC = 4
+    /// Deprecated in 2.1.
+    LEGAL_OBSTACLES = 5
+    /// Deprecated in 2.1.
+    CONSENT_NOT_OBTAINED = 6
+    /// Deprecated in 2.1.
+    BINDING_LEGAL_COMMITMENTS = 7
+    /// Deprecated in 2.1.
+    DETRIMENT_NOT_EXCLUDED = 8
+    /// Deprecated in 2.1.
+    DISCLOSURE_DETRIMENTAL = 9
+}
+
+/// BODS `securitiesIdentifierSchemes`.
+enum SecuritiesIdScheme {
+    isin = 0
+    figi = 1
+    cusip = 2
+    cins = 3
+}
+
+// ---------------------------------------------------------------------------
+// Value objects owned by LegalEntity
+// ---------------------------------------------------------------------------
+
+/// A name other than the legal name: trading, previous, translated or
+/// transliterated (GLEIF `OtherEntityName`; BODS `alternateNames`).
+class EntityName {
+    /// The name.
+    String name { minLength 1 }
+
+    /// What kind of name it is.
+    EntityNameType nameType
+
+    /// Language of the name, as a BCP 47 tag.
+    String [0..1] language
+}
+
+/// The state of the entity's LEI (GLEIF LEI-CDF `Registration`).
+class LeiRegistration {
+    /// When the LEI was first issued.
+    firm.core.Timestamp initialRegistrationDate
+
+    /// When the LEI record last changed.
+    firm.core.Timestamp lastUpdateDate
+
+    /// When the LEI must next be renewed. A lapsed LEI is a data-quality
+    /// signal in its own right.
+    firm.core.Timestamp nextRenewalDate
+
+    /// Registration status.
+    LeiRegistrationStatus registrationStatus
+
+    /// LEI of the Local Operating Unit that manages the record.
+    String managingLou { minLength 20 maxLength 20 }
+
+    /// How far the record is corroborated.
+    ValidationSources [0..1] validationSources
+
+    /// Registration Authority code (`RA` and six digits) of the authority
+    /// that validated the record.
+    String [0..1] validationAuthorityId { pattern "^RA[0-9]{6}$" }
+
+    /// The entity's identifier at the validation authority.
+    String [0..1] validationAuthorityEntityId
+}
+
+/// A corporate event recorded against the entity (GLEIF
+/// `LegalEntityEvent`).
+class LegalEntityEvent {
+    /// What happened.
+    LegalEntityEventType eventType
+
+    /// Whether it is still in progress.
+    LegalEntityEventStatus eventStatus
+
+    /// When the event took or takes legal effect.
+    date [0..1] effectiveDate
+
+    /// When the event was recorded.
+    date recordedDate
+
+    /// The evidence for the event.
+    ValidationDocuments validationDocuments
+
+    /// Reference to that evidence (filing number, gazette notice).
+    String [0..1] validationReference
+}
+
+/// The entity that took over from this one after a merger or other
+/// corporate action (GLEIF `SuccessorEntity`): its LEI, or its name when it
+/// has none.
+class SuccessorEntity {
+    /// LEI of the successor.
+    String [0..1] successorLei { pattern "^[0-9A-Z]{18}[0-9]{2}$" }
+
+    /// Name of the successor, when it has no LEI.
+    String [0..1] successorEntityName
+}
+
+/// Why the entity reports no direct or ultimate accounting parent (GLEIF
+/// Reporting Exceptions). "No parent because owned by natural persons" is
+/// itself information about the group structure.
+class ReportingException {
+    /// Which parent is not reported.
+    ExceptionCategory category
+
+    /// Why. GLEIF allows several reasons per category; each is a row here.
+    ExceptionReason reason
+
+    /// Supporting reference text.
+    String [0..1] reference
+}
+
+/// A listing of the entity's securities on an exchange (BODS
+/// `SecuritiesListing`).
+class SecuritiesListing {
+    /// Market Identifier Code of the market segment (ISO 10383).
+    String [0..1] marketIdentifierCode { pattern "^[A-Z0-9]{4}$" }
+
+    /// Market Identifier Code of the operating market (ISO 10383).
+    String [0..1] operatingMarketIdentifierCode { pattern "^[A-Z0-9]{4}$" }
+
+    /// Country of the exchange.
+    firm.iso.CountryCode stockExchangeJurisdiction
+
+    /// Name of the exchange.
+    String stockExchangeName { minLength 1 }
+
+    /// Scheme of `securityId`.
+    SecuritiesIdScheme [0..1] securityIdScheme
+
+    /// Identifier of the listed security (an ISIN, for example).
+    String [0..1] securityId
+
+    /// Ticker symbol.
+    String ticker { minLength 1 }
+}
+
+// ---------------------------------------------------------------------------
+// LegalEntity
+// ---------------------------------------------------------------------------
+
+/// A company, subsidiary, parent, guarantor, lender, trustee, fund, branch,
+/// arrangement or state body: any party to a financial structure.
+class LegalEntity {
+    /// Legal name, as registered (GLEIF `LegalName`; BODS `name`).
+    String legalName { minLength 1 }
+
+    /// Language of the legal name, as a BCP 47 tag.
+    String [0..1] legalNameLanguage
+
+    /// Trading, previous, translated and transliterated names.
+    contains EntityName [0..*] otherNames
+
+    /// What kind of entity this is (BODS).
+    EntityType entityType
+
+    /// Refinement of `entityType` (BODS).
+    EntitySubtype [0..1] entitySubtype
+
+    /// The local term for the entity type ("ministeriö", "Stiftung").
+    String [0..1] entityTypeDetails
+
+    /// GLEIF category (fund, branch, sole proprietor and so on).
+    EntityCategory [0..1] entityCategory
+
+    /// GLEIF subcategory, for resident government entities.
+    EntitySubCategory [0..1] entitySubCategory
+
+    /// ISO 20275 Entity Legal Form (ELF) code: four characters, or `8888`
+    /// (code requested from GLEIF) or `9999` (no separate legal form).
+    String [0..1] legalFormCode { pattern "^[A-Z0-9]{4}$" }
+
+    /// The legal form in words, when it has no ELF code.
+    String [0..1] otherLegalForm
+
+    /// Jurisdiction whose law the entity is formed under (GLEIF
+    /// `LegalJurisdiction`; BODS `jurisdiction`).
+    contains Jurisdiction [0..1] legalJurisdiction
+
+    /// Code of the register the entity is on, from GLEIF's Registration
+    /// Authorities list (`RA` and six digits; `RA999999` when the register
+    /// is not on the list).
+    String [0..1] registrationAuthorityId { pattern "^RA[0-9]{6}$" }
+
+    /// Name of the register, when `registrationAuthorityId` is `RA999999`.
+    String [0..1] otherRegistrationAuthorityId
+
+    /// The entity's number in that register (company number).
+    String [0..1] registrationAuthorityEntityId
+
+    /// Legal Entity Identifier (ISO 17442): 18 alphanumerics and 2 check
+    /// digits. The check digits (ISO 7064 MOD 97-10) are verified when LEI
+    /// data is imported, not by this pattern.
+    String [0..1] lei { pattern "^[0-9A-Z]{18}[0-9]{2}$" }
+
+    /// The state of the LEI.
+    contains LeiRegistration [0..1] leiRegistration
+
+    /// Other identifiers: register numbers under other schemes, BIC, tax
+    /// and regulatory identifiers (BODS `identifiers`).
+    contains Identifier [0..*] identifiers
+
+    /// Registered, headquarters and other addresses.
+    contains Address [0..*] addresses
+
+    /// Whether the entity is still a going legal concern (GLEIF).
+    EntityStatus [0..1] status
+
+    /// When the entity was formed (BODS `foundingDate`; GLEIF
+    /// `EntityCreationDate`).
+    date [0..1] foundingDate
+
+    /// When the entity ceased to exist (BODS `dissolutionDate`).
+    date [0..1] dissolutionDate
+
+    /// Corporate events, including bankruptcy, insolvency and liquidation.
+    contains LegalEntityEvent [0..*] events
+
+    /// Successors after a merger or other corporate action.
+    contains SuccessorEntity [0..*] successorEntities
+
+    /// Why no direct or ultimate accounting parent is reported.
+    contains ReportingException [0..*] reportingExceptions
+
+    /// Whether the entity's securities are publicly listed (BODS
+    /// `publicListing.hasPublicListing`).
+    boolean [0..1] hasPublicListing
+
+    /// Where its securities are listed.
+    contains SecuritiesListing [0..*] securitiesListings
+
+    /// Persistent URI describing the entity.
+    String [0..1] uri
+
+    /// Where this record came from.
+    contains Source [0..1] source
+}
+
+// ---------------------------------------------------------------------------
+// Codelists for OwnershipOrControl
+// ---------------------------------------------------------------------------
+
+/// The kind of interest the interested party holds in the subject (BODS
+/// `interestType`).
+enum InterestType {
+    shareholding = 0
+    votingRights = 1
+    appointmentOfBoard = 2
+    otherInfluenceOrControl = 3
+    seniorManagingOfficial = 4
+    settlor = 5
+    trustee = 6
+    protector = 7
+    beneficiaryOfLegalArrangement = 8
+    rightsToSurplusAssetsOnDissolution = 9
+    rightsToProfitOrIncome = 10
+    rightsGrantedByContract = 11
+    conditionalRightsGrantedByContract = 12
+    controlViaCompanyRulesOrArticles = 13
+    controlByLegalFramework = 14
+    boardMember = 15
+    boardChair = 16
+    unknownInterest = 17
+    unpublishedInterest = 18
+    enjoymentAndUseOfAssets = 19
+    rightToProfitOrIncomeFromAssets = 20
+    nominee = 21
+    nominator = 22
+}
+
+/// Whether an interest is held directly or through intermediaries (BODS).
+enum DirectOrIndirect {
+    direct = 0
+    indirect = 1
+    unknown = 2
+}
+
+/// GLEIF `RelationshipType` (RR-CDF 2.1). StartNode is our `subject`,
+/// EndNode our `interestedParty`.
+enum RelationshipType {
+    IS_DIRECTLY_CONSOLIDATED_BY = 0
+    IS_ULTIMATELY_CONSOLIDATED_BY = 1
+    IS_INTERNATIONAL_BRANCH_OF = 2
+    /// GLEIF spells this code with a hyphen; `.mox` literals cannot hold
+    /// one, so imports map it.
+    IS_FUND_MANAGED_BY as "IS_FUND-MANAGED_BY" = 3
+    IS_SUBFUND_OF = 4
+    IS_FEEDER_TO = 5
+}
+
+/// GLEIF `RelationshipStatus`.
+enum RelationshipStatus {
+    ACTIVE = 0
+    INACTIVE = 1
+}
+
+/// GLEIF `PeriodType` of a `RelationshipPeriod`.
+enum PeriodType {
+    ACCOUNTING_PERIOD = 0
+    RELATIONSHIP_PERIOD = 1
+    DOCUMENT_FILING_PERIOD = 2
+}
+
+/// GLEIF `QualifierCategory` for the `ACCOUNTING_STANDARD` dimension.
+enum AccountingStandard {
+    US_GAAP = 0
+    IFRS = 1
+    OTHER_ACCOUNTING_STANDARD = 2
+    GOVERNMENT_ACCOUNTING_STANDARD = 3
+}
+
+// ---------------------------------------------------------------------------
+// Value objects owned by OwnershipOrControl
+// ---------------------------------------------------------------------------
+
+/// The size of an interest, in percent (BODS `Share`): exact when known,
+/// otherwise a range with inclusive or exclusive bounds. Register data often
+/// gives bands ("more than 25% but not more than 50%").
+class Share {
+    /// The exact share.
+    firm.core.Percentage [0..1] exact
+
+    /// Inclusive lower bound.
+    firm.core.Percentage [0..1] minimum
+
+    /// Inclusive upper bound.
+    firm.core.Percentage [0..1] maximum
+
+    /// Exclusive lower bound.
+    firm.core.Percentage [0..1] exclusiveMinimum
+
+    /// Exclusive upper bound.
+    firm.core.Percentage [0..1] exclusiveMaximum
+}
+
+/// One interest the interested party holds in the subject (BODS
+/// `Interest`). A shareholder usually holds both a `shareholding` and
+/// `votingRights`, possibly with different shares.
+class Interest {
+    /// The kind of interest.
+    InterestType interestType
+
+    /// Held directly or through intermediaries.
+    DirectOrIndirect [0..1] directOrIndirect
+
+    /// Free-text details of the interest.
+    String [0..1] details
+
+    /// How large the interest is.
+    contains Share [0..1] share
+
+    /// When the interest began.
+    date [0..1] startDate
+
+    /// When the interest ended; still held if absent.
+    date [0..1] endDate
+}
+
+/// A period the relationship applies to (GLEIF `RelationshipPeriod`).
+class RelationshipPeriod {
+    /// First day of the period.
+    date startDate
+
+    /// Last day of the period; open-ended if absent.
+    date [0..1] endDate
+
+    /// What the period measures.
+    PeriodType periodType
+}
+
+// ---------------------------------------------------------------------------
+// OwnershipOrControl
+// ---------------------------------------------------------------------------
+
+/// A relationship in which one entity (the interested party) owns or
+/// controls another (the subject). It merges a BODS relationship record
+/// (typed interests with shares) with a GLEIF Level 2 relationship record
+/// (accounting consolidation), because both describe the same edge of the
+/// group graph. Group structures are the graph these records form.
+///
+/// Both ends are required (`[1]`; a bare `refers` would mean `0..*`).
+///
+/// Deletion caveat: codegraph at the pinned revision gives the first
+/// reference by field name (`interestedParty`) `ON DELETE CASCADE` and the
+/// other `RESTRICT`. Hard-deleting an entity would therefore delete the
+/// relationships in which it is the interested party. The generated API
+/// soft-deletes (`deleted_at`), and the codegraph team is fixing the rule.
+class OwnershipOrControl {
+    /// The entity that is owned or controlled (BODS `subject`; GLEIF
+    /// StartNode, the child).
+    refers LegalEntity [1] subject
+
+    /// The entity that owns or controls it (BODS `interestedParty`; GLEIF
+    /// EndNode, the parent).
+    refers LegalEntity [1] interestedParty
+
+    /// The interests held: shareholding, voting rights, board appointment
+    /// and so on.
+    contains Interest [0..*] interests
+
+    /// The GLEIF accounting-consolidation relationship, when this edge is
+    /// one.
+    RelationshipType [0..1] relationshipType
+
+    /// Whether the GLEIF relationship is still active.
+    RelationshipStatus [0..1] relationshipStatus
+
+    /// Accounting standard of the consolidation (GLEIF qualifier).
+    AccountingStandard [0..1] accountingStandard
+
+    /// Periods the relationship applies to.
+    contains RelationshipPeriod [0..*] periods
+
+    /// Where this record came from.
+    contains Source [0..1] source
+}

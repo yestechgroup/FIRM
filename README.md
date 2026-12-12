@@ -21,8 +21,11 @@ CRUD UI, CLI, tests and the ops harness. The financial logic is
 hand-written in pure Rust.
 
 ```
-model/*.mox             entities (pherolang)                 ─┐
-model/firm_api.rosetta  analysis endpoints (manual functions)  ├─ just generate ─► generated/
+model/<domain>/         one folder per domain (pherolang)    ─┐
+  core/                   shared datatypes, ISO 3166 / 4217     │
+  entities/               legal entities and group structure    │
+  obligations/            obligations, capital instruments      ├─ just generate ─► generated/
+model/firm_api.rosetta  analysis endpoints (manual functions)   │
 cli.ifml                CLI commands for those functions     ─┘
 domains.toml, profiles.toml, extension-points.toml, codegraph-ops.toml
 firm-graph/             codegen wrapper binary (run / classify / doctor)

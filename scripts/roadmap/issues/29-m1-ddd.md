@@ -12,7 +12,8 @@ The `.ddd` design turns the `.mox` classes into an application: aggregates, repo
 
 ## Scope
 
-- `design/firm.ddd`: `FinancialStructure` aggregate root (one issuer analysis workspace) and membership of entities, obligations, assets, security interests, guarantees, arrangements
+- Per-domain `.ddd` files next to their `.mox` (e.g. `model/entities/entities.ddd`)
+- `FinancialStructure` aggregate root (one issuer analysis workspace) and membership of entities, obligations, assets, security interests, guarantees, arrangements. These live in different domains, so deciding where the root lives and how it reaches across domains (by `refers`) is part of this design
 - Modules and repositories, DD9 typed queries (obligations by obligor, security interests by asset, valuations by date)
 - DD5 invariants and DD7 error vocabulary
 - `domains.toml` bounded context(s) and entity roles
