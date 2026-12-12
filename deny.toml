@@ -10,7 +10,13 @@ all-features = false
 version = 2
 yanked = "deny"
 # Every advisory fails unless listed here with a justification.
-ignore = []
+ignore = [
+    # chrono is unmaintained (an "unmaintained" notice, not a
+    # vulnerability). It comes in through codegraph (arrow and grafeo) and
+    # the generated app's domain types, and firm-model uses it for dates
+    # to match them. Revisit when codegraph moves off it.
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained; transitive via codegraph and the generated domain types" },
+]
 
 [licenses]
 version = 2

@@ -38,8 +38,9 @@ type Json wraps String {
 /// Where a fact comes from, and so how far it can be relied on (#3 §6).
 /// Attestation by an accountant is not verification, and neither is a
 /// rating. FIRM keeps the four apart so that every result can say which
-/// of its inputs are assumptions. Provenance on every fact is #28; this
-/// codelist is its first piece.
+/// of its inputs are assumptions. Every stored record carries one as its
+/// required `provenance` field (#28), with the optional
+/// `provenanceSource`, `attestedBy` and `provenanceDate` beside it.
 enum ProvenanceKind {
     /// Checked against an authoritative source (a register, a signed
     /// agreement, a bank statement).

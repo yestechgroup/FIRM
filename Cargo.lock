@@ -1252,6 +1252,11 @@ dependencies = [
 [[package]]
 name = "firm-model"
 version = "0.1.0"
+dependencies = [
+ "chrono",
+ "proptest",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "firm-rules"

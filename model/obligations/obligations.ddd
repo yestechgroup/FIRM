@@ -1,0 +1,56 @@
+// FIRM — design of the `obligations` domain (issue #60; see
+// model/structures/structures.ddd for the aggregate design).
+//
+// Obligations and the holdings in them. Both are roots of their own
+// aggregates and members of a FinancialStructure through their
+// `structure` reference. A holding is not contained by its obligation:
+// holdings change hands independently of the instrument (#22, #27), and
+// `.mox` gives them their own reference to it.
+
+import "obligations.mox";
+import "../core/core.mox";
+import "../core/iso.mox";
+import "../structures/structures.mox";
+import "../entities/entities.mox";
+import "../collateral/collateral.mox";
+import "../security_interests/security_interests.mox";
+import "../credit_support/credit_support.mox";
+import "../priority/priority.mox";
+
+application FirmObligations {
+    base firm.obligations
+
+    module obligations {
+        entity FinancialObligation root repository FinancialObligationRepository {
+            findById;
+            findAll;
+            save;
+            delete;
+
+            /// Obligations of one instrument kind.
+            FinancialObligation[] ofKind(InstrumentKind wanted)
+                where (self.instrumentKind == wanted)
+                sort name
+                page limit 50 max 500;
+
+            /// Obligations whose facts have a given provenance (#28).
+            FinancialObligation[] withProvenance(ProvenanceKind wanted)
+                where (self.provenance == wanted)
+                sort name
+                page limit 50 max 500;
+        }
+
+        entity Holding root repository HoldingRepository {
+            findById;
+            findAll;
+            save;
+            delete;
+
+            /// Holdings whose facts have a given provenance (#28).
+            Holding[] withProvenance(ProvenanceKind wanted)
+                where (self.provenance == wanted)
+                sort provenanceDate
+                page limit 50 max 500;
+        }
+    }
+}

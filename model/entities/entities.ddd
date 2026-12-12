@@ -1,0 +1,51 @@
+// FIRM — design of the `entities` domain (issue #60; see
+// model/structures/structures.ddd for the aggregate design).
+//
+// Legal entities and the ownership-or-control relationships between them.
+// Both are roots of their own aggregates and members of a
+// FinancialStructure through their `structure` reference (see the root
+// file for why). Their value objects (names, addresses, jurisdiction,
+// identifiers, interests, periods, source) are contained and travel with
+// them.
+
+import "entities.mox";
+import "../core/core.mox";
+import "../core/iso.mox";
+import "../structures/structures.mox";
+import "../obligations/obligations.mox";
+import "../collateral/collateral.mox";
+import "../security_interests/security_interests.mox";
+import "../credit_support/credit_support.mox";
+import "../priority/priority.mox";
+
+application FirmEntities {
+    base firm.entities
+
+    module entities {
+        entity LegalEntity root repository LegalEntityRepository {
+            findById;
+            findAll;
+            save;
+            delete;
+
+            /// Entities whose facts have a given provenance (#28).
+            LegalEntity[] withProvenance(ProvenanceKind wanted)
+                where (self.provenance == wanted)
+                sort legalName
+                page limit 50 max 500;
+        }
+
+        entity OwnershipOrControl root repository OwnershipOrControlRepository {
+            findById;
+            findAll;
+            save;
+            delete;
+
+            /// Relationships whose facts have a given provenance (#28).
+            OwnershipOrControl[] withProvenance(ProvenanceKind wanted)
+                where (self.provenance == wanted)
+                sort provenanceDate
+                page limit 50 max 500;
+        }
+    }
+}

@@ -17,11 +17,26 @@
 #
 # All names and identifiers are fictional.
 
+# --- Financial structure (the analysis workspace, #60) ----------------------------
+
+POST {{base_url}}/api/v1/structures/financial-structure
+Authorization: Bearer {{api_key}}
+{
+  "name": "Security interests example (#24)",
+  "provenance": "ASSUMPTION"
+}
+
+HTTP 201
+[Captures]
+structure_id: jsonpath "$.data.id"
+
 # --- Parties ---------------------------------------------------------------------
 
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Kauri Manufacturing Ltd",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -36,6 +51,8 @@ company_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Bank A Ltd",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -50,6 +67,8 @@ bank_a_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Bank B Ltd",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -66,6 +85,8 @@ bank_b_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/collateral/asset
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Commercial property, 9 Mill Street",
   "asset_class": "REAL_PROPERTY",
   "owner_id": "{{company_id}}",
@@ -89,6 +110,8 @@ property_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/collateral/asset
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Production line",
   "asset_class": "PLANT_AND_EQUIPMENT",
   "owner_id": "{{company_id}}",
@@ -105,6 +128,8 @@ equipment_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/financial-obligation
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Bank A term loan",
   "instrument_kind": "LOAN",
   "obligor_id": "{{company_id}}",
@@ -119,6 +144,8 @@ loan_a_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/financial-obligation
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Bank A overdraft",
   "instrument_kind": "LOAN",
   "obligor_id": "{{company_id}}",
@@ -133,6 +160,8 @@ overdraft_a_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/financial-obligation
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Bank B term loan",
   "instrument_kind": "LOAN",
   "obligor_id": "{{company_id}}",
@@ -150,6 +179,7 @@ loan_b_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/security_interests/security-interest
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
   "name": "First mortgage over 9 Mill Street",
   "kind": "MORTGAGE",
   "grantor_id": "{{company_id}}",
@@ -176,6 +206,7 @@ mortgage_a_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/security_interests/security-interest
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
   "name": "Second mortgage over 9 Mill Street",
   "kind": "MORTGAGE",
   "grantor_id": "{{company_id}}",
@@ -199,6 +230,8 @@ mortgage_b_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/security_interests/security-interest
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "General security agreement",
   "kind": "GENERAL_SECURITY",
   "grantor_id": "{{company_id}}",
@@ -224,6 +257,8 @@ gsa_b_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/security_interests/security-interest
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Fixed charge over the production line",
   "kind": "FIXED_CHARGE",
   "grantor_id": "{{company_id}}",

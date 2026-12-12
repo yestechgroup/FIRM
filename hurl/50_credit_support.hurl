@@ -10,11 +10,26 @@
 #
 # All names and identifiers are fictional.
 
+# --- Financial structure (the analysis workspace, #60) ----------------------------
+
+POST {{base_url}}/api/v1/structures/financial-structure
+Authorization: Bearer {{api_key}}
+{
+  "name": "Credit support example (#25)",
+  "provenance": "ASSUMPTION"
+}
+
+HTTP 201
+[Captures]
+structure_id: jsonpath "$.data.id"
+
 # --- Parties ---------------------------------------------------------------------
 
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Rimu Holdings Ltd",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -29,6 +44,8 @@ parent_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Rimu Retail Ltd",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -43,6 +60,8 @@ subsidiary_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Pacific Commercial Bank Ltd",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -57,6 +76,8 @@ bank_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Southern Property Trust",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -73,6 +94,8 @@ landlord_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/financial-obligation
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Working capital facility",
   "instrument_kind": "LOAN",
   "obligor_id": "{{subsidiary_id}}",
@@ -87,6 +110,8 @@ loan_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/financial-obligation
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Store lease, Queen Street",
   "instrument_kind": "LEASE",
   "obligor_id": "{{subsidiary_id}}",
@@ -104,6 +129,7 @@ lease_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/credit_support/guarantee
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
   "name": "Parent guarantee",
   "guarantor_id": "{{parent_id}}",
   "covered_obligations": ["{{loan_id}}", "{{lease_id}}"],
@@ -125,6 +151,8 @@ guarantee_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/credit_support/credit-support
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Standby LC No. 4471",
   "kind": "STANDBY_LETTER_OF_CREDIT",
   "provider_id": "{{bank_id}}",
@@ -145,6 +173,8 @@ lc_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/credit_support/credit-support
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Letter of comfort",
   "kind": "COMFORT_LETTER",
   "provider_id": "{{parent_id}}",

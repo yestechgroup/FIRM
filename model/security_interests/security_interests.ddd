@@ -1,0 +1,40 @@
+// FIRM — design of the `security_interests` domain (issue #60; see
+// model/structures/structures.ddd for the aggregate design).
+//
+// Security interests are roots of their own aggregates and members of a
+// FinancialStructure through their `structure` reference. Their links to
+// assets and secured obligations are many-to-many references, which the
+// pinned codegraph cannot query (DD9 compares stored scalars only):
+// "security interests over this asset" and "securing this obligation" are
+// resolved by `firm-model` over the loaded structure.
+
+import "security_interests.mox";
+import "../core/core.mox";
+import "../core/iso.mox";
+import "../structures/structures.mox";
+import "../entities/entities.mox";
+import "../obligations/obligations.mox";
+import "../collateral/collateral.mox";
+import "../credit_support/credit_support.mox";
+import "../priority/priority.mox";
+
+application FirmSecurityInterests {
+    base firm.security_interests
+
+    module security_interests {
+        entity SecurityInterest root
+            invariant maximumSecuredAmount == null || currency != null;
+            repository SecurityInterestRepository {
+                findById;
+                findAll;
+                save;
+                delete;
+
+                /// Security interests whose facts have a given provenance (#28).
+                SecurityInterest[] withProvenance(ProvenanceKind wanted)
+                    where (self.provenance == wanted)
+                    sort name
+                    page limit 50 max 500;
+            }
+    }
+}

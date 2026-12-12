@@ -1,0 +1,58 @@
+// FIRM — design of the `credit_support` domain (issue #60; see
+// model/structures/structures.ddd for the aggregate design).
+//
+// Guarantees and other credit support. Each is the root of its own
+// aggregate and a member of a FinancialStructure through its `structure`
+// reference.
+
+import "credit_support.mox";
+import "../core/core.mox";
+import "../core/iso.mox";
+import "../structures/structures.mox";
+import "../entities/entities.mox";
+import "../obligations/obligations.mox";
+import "../collateral/collateral.mox";
+import "../security_interests/security_interests.mox";
+import "../priority/priority.mox";
+
+application FirmCreditSupport {
+    base firm.credit_support
+
+    module credit_support {
+        entity Guarantee root
+            invariant cap == null || currency != null;
+            repository GuaranteeRepository {
+                findById;
+                findAll;
+                save;
+                delete;
+
+                /// Guarantees whose facts have a given provenance (#28).
+                Guarantee[] withProvenance(ProvenanceKind wanted)
+                    where (self.provenance == wanted)
+                    sort name
+                    page limit 50 max 500;
+            }
+
+        entity CreditSupport root
+            invariant amount == null || currency != null;
+            repository CreditSupportRepository {
+                findById;
+                findAll;
+                save;
+                delete;
+
+                /// Credit support of one kind.
+                CreditSupport[] ofKind(CreditSupportKind wanted)
+                    where (self.kind == wanted)
+                    sort name
+                    page limit 50 max 500;
+
+                /// Credit support whose facts have a given provenance (#28).
+                CreditSupport[] withProvenance(ProvenanceKind wanted)
+                    where (self.provenance == wanted)
+                    sort name
+                    page limit 50 max 500;
+            }
+    }
+}

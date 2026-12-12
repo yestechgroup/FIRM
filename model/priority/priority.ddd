@@ -1,0 +1,60 @@
+// FIRM — design of the `priority` domain (issue #60; see
+// model/structures/structures.ddd for the aggregate design).
+//
+// Priority arrangements and intercreditor agreements. Each is the root of
+// its own aggregate and a member of a FinancialStructure through its
+// `structure` reference. An arrangement refers to the agreement it comes
+// from rather than being contained by it: statutory, security-ranking and
+// structural arrangements have no agreement.
+//
+// That an arrangement does not relate a claim to itself, and that equally
+// specific arrangements agree, spans references and records; `firm-model`
+// checks both (`priority::find_conflicts`, #26, #29).
+
+import "priority.mox";
+import "../core/core.mox";
+import "../core/iso.mox";
+import "../structures/structures.mox";
+import "../entities/entities.mox";
+import "../obligations/obligations.mox";
+import "../collateral/collateral.mox";
+import "../security_interests/security_interests.mox";
+import "../credit_support/credit_support.mox";
+
+application FirmPriority {
+    base firm.priority
+
+    module priority {
+        entity IntercreditorAgreement root repository IntercreditorAgreementRepository {
+            findById;
+            findAll;
+            save;
+            delete;
+
+            /// Agreements whose facts have a given provenance (#28).
+            IntercreditorAgreement[] withProvenance(ProvenanceKind wanted)
+                where (self.provenance == wanted)
+                sort name
+                page limit 50 max 500;
+        }
+
+        entity PriorityArrangement root repository PriorityArrangementRepository {
+            findById;
+            findAll;
+            save;
+            delete;
+
+            /// Arrangements with a given legal basis.
+            PriorityArrangement[] withBasis(PriorityBasis wanted)
+                where (self.basis == wanted)
+                sort effectiveFrom
+                page limit 100 max 1000;
+
+            /// Arrangements whose facts have a given provenance (#28).
+            PriorityArrangement[] withProvenance(ProvenanceKind wanted)
+                where (self.provenance == wanted)
+                sort effectiveFrom
+                page limit 100 max 1000;
+        }
+    }
+}
