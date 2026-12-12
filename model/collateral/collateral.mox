@@ -1,0 +1,210 @@
+/// FIRM — assets, collateral and valuations (package `firm.collateral`).
+///
+/// The assets an organisation owns that could be realised to satisfy its
+/// obligations (#3 §4.2, #1 §2.B), and what they are worth. FIRM keeps
+/// what an asset is worth in the ordinary course (market value) apart from
+/// what it would fetch in distress (liquidation or forced-sale value),
+/// because recoveries depend on the second, not the first: a property with
+/// a $2m market value may realise only $1.5m in a forced sale.
+///
+/// Valuation terms follow the International Valuation Standards (IVS 104):
+/// market value, and liquidation value on an orderly or a forced basis.
+///
+/// What is NOT here, by design:
+///
+/// - Whether an asset is collateral. An asset becomes collateral when a
+///   security interest is granted over it (`firm.security_interests`, #24); the same
+///   asset may secure several obligations, and one obligation may be
+///   secured by several assets.
+/// - Ranking among the creditors with claims on an asset (#26).
+/// - Valuations at a date in a scenario: haircuts and stresses are
+///   scenario assumptions (#41), applied by `firm-analytics`.
+///
+/// This package is the `collateral` domain (Postgres schema `collateral`,
+/// API prefix `/api/v1/collateral`); see domains.toml.
+package firm.collateral
+
+// ---------------------------------------------------------------------------
+// Codelists
+// ---------------------------------------------------------------------------
+
+/// What kind of asset this is, in the classes that matter for recovery
+/// (#3 §4.2). The class drives default realisation assumptions (costs,
+/// time to realise) and which security interests typically attach to it.
+enum AssetClass {
+    /// Land and buildings, freehold or leasehold.
+    REAL_PROPERTY as "Real property" = 0
+    /// Plant, machinery, equipment and vehicles.
+    PLANT_AND_EQUIPMENT as "Plant and equipment" = 1
+    /// Trade and other receivables (book debts).
+    RECEIVABLES as "Receivables" = 2
+    /// Raw materials, work in progress and finished goods.
+    INVENTORY as "Inventory" = 3
+    /// Cash at bank and on deposit.
+    CASH as "Cash" = 4
+    /// Shares, bonds and other investment securities, including shares in
+    /// subsidiaries.
+    SECURITIES as "Securities" = 5
+    /// Patents, trade marks, copyright, software and other intellectual
+    /// property.
+    INTELLECTUAL_PROPERTY as "Intellectual property" = 6
+    /// Goodwill and other intangible assets.
+    OTHER_INTANGIBLE as "Other intangible" = 7
+    /// Anything not covered above.
+    OTHER as "Other" = 8
+}
+
+/// The basis a valuation is made on (IVS 104).
+enum ValuationBasis {
+    /// Market value: what the asset would exchange for between a willing
+    /// buyer and a willing seller after proper marketing.
+    MARKET as "Market value" = 0
+    /// Liquidation value with a reasonable marketing period (orderly
+    /// liquidation).
+    ORDERLY_LIQUIDATION as "Orderly liquidation value" = 1
+    /// Liquidation value with a shortened marketing period (forced sale).
+    FORCED_SALE as "Forced-sale value" = 2
+    /// Carrying amount in the owner's accounts.
+    BOOK as "Book value" = 3
+}
+
+/// Why a valuation was adjusted after it was made.
+enum ValuationAdjustmentKind {
+    /// Wear, tear and age since the valuation date.
+    DEPRECIATION as "Depreciation" = 0
+    /// A loss in value recognised as an impairment.
+    IMPAIRMENT as "Impairment" = 1
+    /// Obsolescence of inventory or equipment.
+    OBSOLESCENCE as "Obsolescence" = 2
+    /// Doubtful or disputed receivables.
+    BAD_DEBT as "Bad debt" = 3
+    /// Any other adjustment.
+    OTHER as "Other" = 4
+}
+
+// ---------------------------------------------------------------------------
+// Value objects owned by Asset
+// ---------------------------------------------------------------------------
+
+/// An identifier of the asset: a land title number, a vehicle
+/// registration, a serial number, a patent number, a bank account or an
+/// ISIN.
+class AssetIdentifier {
+    /// The identifier.
+    String identifier {
+        minLength 1
+    }
+
+    /// The scheme or register (for example "Land title", "Serial number").
+    String [0..1] schemeName
+}
+
+/// An adjustment to a valuation since it was made (depreciation,
+/// impairment). A negative amount reduces the value.
+class ValuationAdjustment {
+    /// Why the valuation was adjusted.
+    ValuationAdjustmentKind kind
+
+    /// The adjustment, in the valuation's currency. Negative reduces the
+    /// value.
+    firm.core.Amount amount
+
+    /// When the adjustment applies from.
+    date [0..1] effectiveDate
+
+    /// Why, in words.
+    String [0..1] reason
+}
+
+/// One valuation of the asset, on one basis, at one date. An asset carries
+/// as many as it has: typically a market value and a forced-sale value
+/// from the same valuation report, and earlier valuations kept for
+/// history.
+class Valuation {
+    /// The basis the value is stated on.
+    ValuationBasis basis
+
+    /// The value, before any adjustments below.
+    firm.core.Amount amount
+
+    /// ISO 4217 currency of the amount.
+    firm.iso.CurrencyCode currency
+
+    /// The date the value is stated at.
+    date valuationDate
+
+    /// Who made the valuation: a named valuer, the directors, the auditors.
+    String [0..1] valuer
+
+    /// The report or document the valuation comes from.
+    String [0..1] reference
+
+    /// Where the figure comes from (#3 §6): a third-party valuation, a
+    /// figure attested by accountants, a verified figure, or a model
+    /// assumption.
+    firm.core.ProvenanceKind [0..1] provenance
+
+    /// Adjustments made since the valuation date.
+    contains ValuationAdjustment [0..*] adjustments
+}
+
+// ---------------------------------------------------------------------------
+// Entities
+// ---------------------------------------------------------------------------
+
+/// An asset owned by a legal entity that could be realised to satisfy its
+/// obligations: a property, a fleet of vehicles, a receivables book, an
+/// inventory, a bank balance, a shareholding.
+///
+/// Realising the asset costs money and takes time; `realisationCost` and
+/// `timeToRealiseMonths` hold the owner's or the valuer's estimates, which
+/// scenarios may override (#41).
+///
+/// Deletion: at the pinned codegraph revision `owner` is
+/// `ON DELETE RESTRICT`. The generated API soft-deletes.
+class Asset {
+    /// Name of the asset (for example "Head office, 12 Quay Street").
+    String name {
+        minLength 1
+    }
+
+    /// What kind of asset it is.
+    AssetClass assetClass
+
+    /// The legal entity that owns the asset.
+    refers firm.entities.LegalEntity [1] owner
+
+    /// Identifiers of the asset (title numbers, serial numbers).
+    contains AssetIdentifier [0..*] identifiers
+
+    /// Where the asset is, for physical assets.
+    String [0..1] location
+
+    /// ISO 3166-1 country whose law governs the asset (where it is
+    /// situated, or where a receivable is owed): it decides which
+    /// insolvency and security rules apply to it.
+    firm.iso.CountryCode [0..1] situs
+
+    /// Valuations of the asset.
+    contains Valuation [0..*] valuations
+
+    /// Estimated cost of realising the asset (agents' and legal fees,
+    /// holding costs), in `realisationCurrency`.
+    firm.core.Amount [0..1] realisationCost
+
+    /// Estimated cost of realising the asset as a percentage of the
+    /// proceeds, when it is estimated that way instead.
+    firm.core.Percentage [0..1] realisationCostPercentage
+
+    /// ISO 4217 currency of `realisationCost`.
+    firm.iso.CurrencyCode [0..1] realisationCurrency
+
+    /// Estimated time from enforcement to receipt of the proceeds, in whole
+    /// months.
+    int [0..1] timeToRealiseMonths {
+        minimum 0
+    }
+
+    /// Free-text description.
+    String [0..1] description
+}

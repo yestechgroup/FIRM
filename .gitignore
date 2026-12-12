@@ -24,5 +24,6 @@ generated/src/api/*/*
 .env
 # codegraph-ops artifacts and caches
 /test-results
+/.testkit
 /.graph-cache
 *.log
