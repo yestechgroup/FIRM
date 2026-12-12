@@ -40,7 +40,7 @@ persistence_provider = "sea_orm"
 
 [smoke]
 entity = "structure/legal-entity"
-create_body = "{\"name\":\"smoke-test\"}"
+create_body = "{\"name\":\"smoke-test\",\"kind\":\"company\",\"jurisdiction\":\"GB\"}"
 
 api_version = "v1"
 

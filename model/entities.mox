@@ -1,19 +1,94 @@
-/// FIRM — legal entities (package `firm.entities`).
+/// FIRM — legal entities and group structure (package `firm.entities`).
 ///
-/// This is the scaffold's smoke-test class, kept just big enough for
-/// generation to produce a working stack. The real model is built in the
-/// M1 tasks (#20 onwards; ADR-002 #13 decides the canonical shape).
+/// The parties to a financial structure (#3 §4.1): companies, subsidiaries,
+/// parents, guarantors, lenders, trustees and the like. A party's *role* is
+/// never stored on the entity. "Parent" and "subsidiary" come from
+/// `Ownership` edges; "guarantor", "lender" and "trustee" come from the
+/// guarantee, instrument and security relationships modelled in later
+/// packages. One entity can hold any number of roles at once.
 ///
 /// Every `firm.*` package maps to the `structure` domain through
 /// `[namespaces.firm]` in domains.toml.
 package firm.entities
 
+/// A percentage held exactly as a base-10 decimal (`NUMERIC` in Postgres,
+/// `rust_decimal::Decimal` in Rust), never as a float.
+type Percentage wraps String {
+    format "decimal"
+}
+
+/// The legal form of an entity. Codes are the codelist values stored in the
+/// database, so they are stable identifiers: add new ones, never rename.
+enum EntityKind {
+    /// Limited-liability company or corporation.
+    company = 0
+    /// General or limited partnership.
+    partnership = 1
+    /// Trust, including security and bond trustees acting as a trust.
+    trust = 2
+    /// Investment fund or collective investment vehicle.
+    fund = 3
+    /// Special-purpose vehicle set up for a single financing.
+    spv = 4
+    /// Natural person (for example a personal guarantor).
+    individual = 5
+    /// Government, municipality or public body.
+    government = 6
+    /// Any other legal form.
+    other = 7
+}
+
 /// A company, subsidiary, parent, guarantor, lender, trustee or any other
 /// party to a financial structure.
 class LegalEntity {
     /// Registered or trading name.
-    String name
+    String name { minLength 1 }
 
-    /// Legal Entity Identifier (ISO 17442), if the entity has one.
+    /// Legal form.
+    EntityKind kind
+
+    /// Jurisdiction of incorporation: an ISO 3166-1 alpha-2 country code,
+    /// optionally with an ISO 3166-2 subdivision (`GB`, `US-DE`).
+    ///
+    /// Format not yet enforced: codegraph's generated contract tests post
+    /// sample values that ignore `pattern`, so the constraint
+    /// `pattern "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"` returns once that is fixed.
+    String jurisdiction { minLength 2 }
+
+    /// Legal Entity Identifier (ISO 17442: 18 alphanumerics and 2 check
+    /// digits), if the entity has one. Format not yet enforced, for the
+    /// same reason as `jurisdiction`.
     String [0..1] lei
+
+    /// Number in the local companies register, if any.
+    String [0..1] registrationNumber
+}
+
+/// An equity holding of one entity in another: the edge that builds group
+/// structures. A parent with several subsidiaries has one `Ownership` per
+/// subsidiary; a subsidiary with several shareholders has one per holder.
+/// Holdings change over time, so each edge carries the dates it applies.
+///
+/// Both ends are required in the domain, but are declared `[0..1]` here:
+/// codegraph at the pinned revision lowers a required single `refers` to a
+/// child table instead of a foreign-key column. Until that is fixed
+/// upstream, "both ends present" is an invariant of the `.ddd` design (#60).
+class Ownership {
+    /// The entity that holds the shares.
+    refers LegalEntity [0..1] parent
+
+    /// The entity whose shares are held.
+    refers LegalEntity [0..1] subsidiary
+
+    /// Share of the subsidiary's equity held by the parent, in percent.
+    /// Must be greater than 0 and at most 100; the bound is an aggregate
+    /// invariant in the `.ddd` design (#60), because decimal-typed
+    /// attributes take no numeric constraint keywords.
+    Percentage percentage
+
+    /// First day the holding applies.
+    date effectiveFrom
+
+    /// Last day the holding applies; open-ended if absent.
+    date [0..1] effectiveTo
 }
