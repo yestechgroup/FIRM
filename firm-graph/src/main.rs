@@ -224,7 +224,7 @@ fn template_dirs(extra: &[PathBuf]) -> Vec<PathBuf> {
 
 /// The codegraph git rev this wrapper pins generated Cargo.toml deps to.
 /// Empty when the workspace uses local path deps (--codegraph-path init mode).
-const CODEGRAPH_REV: &str = "1e399fbcf99129a7ca379e20d65f348728beab24";
+const CODEGRAPH_REV: &str = "36b1239ae6be8955e00ff16f6a5997dcafcb923b";
 
 /// Content hash of the codegraph project templates that rendered this
 /// wrapper (issue #348). `codegraph doctor` compares it against the

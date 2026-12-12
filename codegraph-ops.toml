@@ -3,7 +3,7 @@
 
 app_name = "firm"
 graph_binary = "firm-graph"
-mox_files = ["model/core/core.mox", "model/core/iso.mox", "model/entities/entities.mox", "model/obligations/obligations.mox"]
+mox_files = ["model/core/core.mox", "model/core/iso.mox", "model/entities/entities.mox", "model/obligations/obligations.mox", "model/collateral/collateral.mox", "model/security_interests/security_interests.mox", "model/credit_support/credit_support.mox"]
 rosetta_files = ["model/firm_api.rosetta"]
 # cli.ifml is not a manifest input; run `just generate` first and use
 # --skip-generate when the CLI commands matter.

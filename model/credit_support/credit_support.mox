@@ -1,0 +1,187 @@
+/// FIRM — guarantees and credit support (package `firm.credit_support`).
+///
+/// Who owes the money is not always who bears the loss (#1 §2.C). A parent
+/// that guarantees its subsidiary's loan gives the lender a second claim,
+/// against the parent's estate, when the subsidiary cannot pay; a bank's
+/// letter of credit moves the loss to the bank. This package records those
+/// promises; `firm-model` derives the claims they create against the
+/// supporting party's estate (#22), and the engine follows the recourse
+/// between estates (#36).
+///
+/// What is NOT here, by design:
+///
+/// - Security over assets, including third-party security given by a
+///   guarantor (`firm.security_interests`, #24).
+/// - Ranking of the guarantee claim in the guarantor's estate (#26).
+///
+/// This package is the `credit_support` domain (Postgres schema
+/// `credit_support`, API prefix `/api/v1/credit_support`); see
+/// domains.toml.
+package firm.credit_support
+
+// ---------------------------------------------------------------------------
+// Codelists
+// ---------------------------------------------------------------------------
+
+/// Where the guarantor sits relative to the debtor whose obligations it
+/// guarantees. It matters for recovery: upstream and cross-stream
+/// guarantees are the ones most often challenged in insolvency.
+enum GuaranteeDirection {
+    /// A parent guaranteeing a subsidiary (downstream).
+    DOWNSTREAM as "Downstream (parent for subsidiary)" = 0
+    /// A subsidiary guaranteeing its parent (upstream).
+    UPSTREAM as "Upstream (subsidiary for parent)" = 1
+    /// A group company guaranteeing a sister company (cross-stream).
+    CROSS_STREAM as "Cross-stream (sister company)" = 2
+    /// A party outside the group: a bank, an insurer, a government
+    /// agency.
+    THIRD_PARTY as "Third party" = 3
+    /// An individual: a director or shareholder.
+    PERSONAL as "Personal" = 4
+}
+
+/// When the guarantor must pay.
+enum GuaranteeLiability {
+    /// On demand, as soon as the debtor fails to pay (a guarantee of
+    /// payment, or an indemnity).
+    PAYMENT as "Payment (on demand)" = 0
+    /// Only after the creditor has exhausted its remedies against the
+    /// debtor (a guarantee of collection).
+    COLLECTION as "Collection (after exhausting remedies)" = 1
+}
+
+/// The kind of credit support, other than a guarantee.
+enum CreditSupportKind {
+    /// A documentary or commercial letter of credit.
+    LETTER_OF_CREDIT as "Letter of credit" = 0
+    /// A standby letter of credit or demand guarantee issued by a bank.
+    STANDBY_LETTER_OF_CREDIT as "Standby letter of credit" = 1
+    /// Cash deposited or set aside as collateral for the obligation.
+    CASH_COLLATERAL as "Cash collateral" = 2
+    /// A surety or performance bond.
+    SURETY_BOND as "Surety bond" = 3
+    /// Credit insurance covering the obligation.
+    CREDIT_INSURANCE as "Credit insurance" = 4
+    /// A keepwell agreement: a promise to keep the debtor solvent, not to
+    /// pay its debts.
+    KEEPWELL as "Keepwell agreement" = 5
+    /// A letter of comfort or support: usually not legally binding.
+    COMFORT_LETTER as "Comfort letter" = 6
+    /// Any other form.
+    OTHER as "Other" = 7
+}
+
+// ---------------------------------------------------------------------------
+// Entities
+// ---------------------------------------------------------------------------
+
+/// A guarantee: a promise by the guarantor to pay obligations owed by
+/// someone else if that party does not. One guarantee may cover several
+/// obligations, and is capped or unlimited.
+///
+/// Deletion: at the pinned codegraph revision `guarantor` is
+/// `ON DELETE RESTRICT`; the junction rows to obligations are removed with
+/// the guarantee. The generated API soft-deletes.
+class Guarantee {
+    /// Name of the guarantee, as the documents call it (for example
+    /// "Parent guarantee of the senior facility").
+    String name {
+        minLength 1
+    }
+
+    /// The party giving the guarantee.
+    refers firm.entities.LegalEntity [1] guarantor
+
+    /// The party the guarantee is given to: a lender, or a trustee or agent
+    /// for the holders. When absent, the guarantee benefits the holders of
+    /// the covered obligations.
+    refers firm.entities.LegalEntity [0..1] beneficiary
+
+    /// The obligations guaranteed.
+    refers firm.obligations.FinancialObligation [0..*] coveredObligations
+
+    /// Where the guarantor sits relative to the debtor.
+    GuaranteeDirection [0..1] direction
+
+    /// When the guarantor must pay.
+    GuaranteeLiability [0..1] liability
+
+    /// The most the guarantor can be called on to pay, in `currency`.
+    /// Unlimited if absent.
+    firm.core.Amount [0..1] cap
+
+    /// ISO 4217 currency of `cap`.
+    firm.iso.CurrencyCode [0..1] currency
+
+    /// Whether the guarantor is jointly and severally liable with other
+    /// guarantors of the same obligations.
+    boolean [0..1] jointAndSeveral
+
+    /// Conditions on calling the guarantee, in words.
+    String [0..1] conditions
+
+    /// ISO 3166-1 country whose law governs the guarantee.
+    firm.iso.CountryCode [0..1] governingLaw
+
+    /// Date the guarantee takes effect.
+    date [0..1] effectiveDate
+
+    /// Date the guarantee expires; open-ended if absent.
+    date [0..1] expiryDate
+
+    /// Where the facts above come from (#3 §6).
+    firm.core.ProvenanceKind [0..1] provenance
+
+    /// Free-text description.
+    String [0..1] description
+}
+
+/// Credit support other than a guarantee: a letter of credit, cash
+/// collateral, a surety bond, credit insurance, a keepwell or a comfort
+/// letter.
+///
+/// Deletion: at the pinned codegraph revision `provider` is
+/// `ON DELETE RESTRICT`; the junction rows to obligations are removed with
+/// the credit support. The generated API soft-deletes.
+class CreditSupport {
+    /// Name of the credit support (for example "Standby LC No. 4471").
+    String name {
+        minLength 1
+    }
+
+    /// What kind of credit support it is.
+    CreditSupportKind kind
+
+    /// The party providing it: the issuing bank, the insurer, the party
+    /// depositing the cash.
+    refers firm.entities.LegalEntity [1] provider
+
+    /// The party that can draw on it or claim under it.
+    refers firm.entities.LegalEntity [0..1] beneficiary
+
+    /// The obligations it supports.
+    refers firm.obligations.FinancialObligation [0..*] supportedObligations
+
+    /// The amount available, in `currency`. Unlimited or not quantified if
+    /// absent.
+    firm.core.Amount [0..1] amount
+
+    /// ISO 4217 currency of `amount`.
+    firm.iso.CurrencyCode [0..1] currency
+
+    /// Whether the support is legally binding. Comfort letters and many
+    /// keepwells are not, and FIRM gives them no recovery value.
+    boolean [0..1] legallyBinding
+
+    /// Date the support takes effect.
+    date [0..1] effectiveDate
+
+    /// Date it expires; open-ended if absent.
+    date [0..1] expiryDate
+
+    /// Where the facts above come from (#3 §6).
+    firm.core.ProvenanceKind [0..1] provenance
+
+    /// Free-text description.
+    String [0..1] description
+}

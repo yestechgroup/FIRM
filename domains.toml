@@ -42,6 +42,26 @@ label = "Obligations and capital instruments"
 schema_dir = "obligations"
 postgres_schema = "obligations"
 
+# Assets owned by legal entities, and their valuations.
+[domains.collateral]
+label = "Assets and valuations"
+schema_dir = "collateral"
+postgres_schema = "collateral"
+
+# Security interests over assets, securing obligations. Not called
+# `security`: codegraph generates `api/openapi/security.rs` for the API key
+# scheme, and a domain of that name overwrites it.
+[domains.security_interests]
+label = "Security interests"
+schema_dir = "security_interests"
+postgres_schema = "security_interests"
+
+# Guarantees and other credit support for obligations.
+[domains.credit_support]
+label = "Guarantees and credit support"
+schema_dir = "credit_support"
+postgres_schema = "credit_support"
+
 [namespaces."firm.core"]
 domain = "core"
 
@@ -53,6 +73,15 @@ domain = "entities"
 
 [namespaces."firm.obligations"]
 domain = "obligations"
+
+[namespaces."firm.collateral"]
+domain = "collateral"
+
+[namespaces."firm.security_interests"]
+domain = "security_interests"
+
+[namespaces."firm.credit_support"]
+domain = "credit_support"
 
 # Analysis endpoints (model/firm_api.rosetta). No functions yet; the domain
 # they belong to is decided with #53 / #55.

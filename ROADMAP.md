@@ -122,8 +122,12 @@ Principles (#3 §8):
      `model/core/` holds shared datatypes and the ISO 3166-1 and ISO 4217
      codelists, `model/entities/` legal entities and group structure,
      `model/obligations/` financial obligations, capital instruments and
-     their holdings; further domains (securities, ...) get their own
-     folders.
+     their holdings, `model/collateral/` assets and valuations,
+     `model/security_interests/` security interests, and
+     `model/credit_support/` guarantees and credit support; further
+     domains (priority, ...) get their own folders. Domain names must not
+     clash with modules codegraph generates for itself (`common`,
+     `security`; ADR-008).
      - `<domain>.mox`: classes, enums, relationships. A package is one file,
        and `contains` stays within a package; cross-domain links are
        `refers`.
@@ -140,7 +144,7 @@ Principles (#3 §8):
      versioned files under the otherwise gitignored `generated/`.
 4. Never edit anything else under `generated/`. Template shadowing
    (`--template-dir`) is a last resort.
-5. CI regenerates and fails on drift. Pin codegraph at `1e399fb` or later.
+5. CI regenerates and fails on drift. Pin codegraph at `36b1239` or later.
 
 ## Milestones
 

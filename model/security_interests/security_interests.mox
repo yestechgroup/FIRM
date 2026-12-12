@@ -1,0 +1,185 @@
+/// FIRM — security interests (package `firm.security_interests`).
+///
+/// A security interest gives a creditor a proprietary claim over assets of
+/// the grantor to secure obligations (#1 §2.B, #3 §4.1). FIRM keeps three
+/// things apart that are often conflated:
+///
+/// - the asset (`firm.collateral.Asset`),
+/// - the security interest over it (this package), and
+/// - the obligation it secures (`firm.obligations.FinancialObligation`).
+///
+/// The relationships are many-to-many: one security interest may cover
+/// several assets (or all of the grantor's assets) and secure several
+/// obligations, and one asset may carry several security interests held by
+/// different creditors. Bank A's first-ranking mortgage and Bank B's
+/// second-ranking mortgage over the same property are two
+/// `SecurityInterest` records referring to the same `Asset`.
+///
+/// Whether a security interest can actually be enforced is not the same as
+/// what the asset is worth: an unregistered or unperfected interest may
+/// lose to a liquidator, a moratorium may stay enforcement, and a
+/// jurisdiction may restrict it. Those facts are recorded here and applied
+/// by the jurisdiction rules (`firm-rules`, #38).
+///
+/// What is NOT here, by design:
+///
+/// - The resolved order between competing interests over the same asset.
+///   `statedRanking` records what the security documents say; the ranking
+///   FIRM applies comes from priority arrangements and intercreditor
+///   agreements (#26), which can override it.
+///
+/// This package is the `security_interests` domain (Postgres schema
+/// `security_interests`, API prefix `/api/v1/security_interests`); see
+/// domains.toml. The domain is not called `security`: codegraph generates
+/// a module of that name for the API's authentication scheme, and a domain
+/// sharing it collides with it.
+package firm.security_interests
+
+// ---------------------------------------------------------------------------
+// Codelists
+// ---------------------------------------------------------------------------
+
+/// The legal form of the security interest. Names differ by jurisdiction;
+/// the classes here are the ones that behave differently in a recovery.
+enum SecurityKind {
+    /// A mortgage or legal charge over land.
+    MORTGAGE as "Mortgage" = 0
+    /// A fixed charge over specific assets.
+    FIXED_CHARGE as "Fixed charge" = 1
+    /// A floating charge over a changing class of assets (inventory,
+    /// receivables). In several jurisdictions it ranks behind preferential
+    /// creditors and a prescribed part.
+    FLOATING_CHARGE as "Floating charge" = 2
+    /// A security interest over all present and after-acquired property
+    /// of the grantor (for example a New Zealand general security
+    /// agreement or a US all-assets lien).
+    GENERAL_SECURITY as "General security" = 3
+    /// A pledge: possession of the asset passes to the secured party.
+    PLEDGE as "Pledge" = 4
+    /// A security assignment of receivables or contractual rights.
+    ASSIGNMENT as "Security assignment" = 5
+    /// A lien arising by law or by contract (repairer's lien, banker's
+    /// lien).
+    LIEN as "Lien" = 6
+    /// Retention of title by a supplier until goods are paid for; a
+    /// purchase-money security interest in PPSA jurisdictions.
+    RETENTION_OF_TITLE as "Retention of title" = 7
+    /// Any other form.
+    OTHER as "Other" = 8
+}
+
+/// Whether the secured party can enforce the security interest, as far as
+/// is known at the status date.
+enum Enforceability {
+    /// Enforceable without restriction.
+    ENFORCEABLE as "Enforceable" = 0
+    /// Enforceable, but subject to restrictions: a moratorium, a notice
+    /// period, court approval, a standstill.
+    RESTRICTED as "Restricted" = 1
+    /// Not enforceable against the insolvency office holder or other
+    /// creditors (for example unregistered where registration is
+    /// required).
+    UNENFORCEABLE as "Unenforceable" = 2
+    /// Disputed or not yet assessed.
+    UNCERTAIN as "Uncertain" = 3
+}
+
+// ---------------------------------------------------------------------------
+// Entities
+// ---------------------------------------------------------------------------
+
+/// A security interest granted by one legal entity over some or all of its
+/// assets, in favour of a secured party, to secure one or more obligations.
+///
+/// `assets` lists the specific assets covered. When `allAssets` is true the
+/// interest covers all present and after-acquired property of the grantor,
+/// and `assets` may be empty or list the assets known to be covered.
+///
+/// `securedObligations` lists the obligations secured. They need not be
+/// owed by the grantor: a subsidiary may grant security for its parent's
+/// borrowing (third-party security), and one interest may secure several
+/// facilities (cross-collateralisation).
+///
+/// Deletion: at the pinned codegraph revision `grantor` is
+/// `ON DELETE RESTRICT`; the junction rows to assets and obligations are
+/// removed with the security interest. The generated API soft-deletes.
+class SecurityInterest {
+    /// Name of the security, as the documents call it (for example "First
+    /// mortgage over 12 Quay Street").
+    String name {
+        minLength 1
+    }
+
+    /// The legal form of the security.
+    SecurityKind kind
+
+    /// The legal entity that granted the security over its assets.
+    refers firm.entities.LegalEntity [1] grantor
+
+    /// The party in whose favour the security is held: the lender, or a
+    /// security trustee or agent holding it for a group of creditors.
+    refers firm.entities.LegalEntity [1] securedParty
+
+    /// The specific assets covered.
+    refers firm.collateral.Asset [0..*] assets
+
+    /// True when the security covers all present and after-acquired
+    /// property of the grantor.
+    boolean [0..1] allAssets
+
+    /// The obligations secured.
+    refers firm.obligations.FinancialObligation [0..*] securedObligations
+
+    /// The ranking the security documents state (1 for first-ranking, 2
+    /// for second-ranking). The ranking FIRM applies is resolved from
+    /// priority arrangements (#26), which may override it.
+    int [0..1] statedRanking {
+        minimum 1
+    }
+
+    /// The most the security can recover, when it is capped (a maximum
+    /// secured amount or prior-ranking amount), in `currency`. Uncapped if
+    /// absent.
+    firm.core.Amount [0..1] maximumSecuredAmount
+
+    /// ISO 4217 currency of `maximumSecuredAmount`.
+    firm.iso.CurrencyCode [0..1] currency
+
+    /// ISO 3166-1 country whose law governs the security.
+    firm.iso.CountryCode [0..1] governingLaw
+
+    /// Date the security was created (the date of the security document).
+    date [0..1] creationDate
+
+    /// Whether the security is registered on the applicable register
+    /// (a land register, a companies register, a personal property
+    /// securities register).
+    boolean [0..1] registered
+
+    /// Date of registration. Under first-to-register rules this decides
+    /// priority between competing interests.
+    date [0..1] registrationDate
+
+    /// The registration number on the register.
+    String [0..1] registrationReference
+
+    /// Whether the security is perfected (by registration, possession or
+    /// control) so that it binds an insolvency office holder.
+    boolean [0..1] perfected
+
+    /// Date the security was perfected.
+    date [0..1] perfectionDate
+
+    /// Whether the security can be enforced.
+    Enforceability [0..1] enforceability
+
+    /// Restrictions on enforcement, in words (a moratorium, a standstill
+    /// under an intercreditor agreement, a need for court approval).
+    String [0..1] enforcementRestrictions
+
+    /// Where the facts above come from (#3 §6).
+    firm.core.ProvenanceKind [0..1] provenance
+
+    /// Free-text description.
+    String [0..1] description
+}

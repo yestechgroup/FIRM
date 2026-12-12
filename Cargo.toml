@@ -31,42 +31,52 @@ rust-version = "1.100"
 unsafe_code = "forbid"
 missing_docs = "warn"
 
+# Kani proof harnesses are compiled only under `cargo kani` (ADR-007).
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 
 [workspace.dependencies]
 
-codegraph = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+codegraph = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
 
 
-codegraph-core = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+codegraph-core = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
 
 
-codegraph-grafeo = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+codegraph-grafeo = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
 
 
-codegraph-backend = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+codegraph-backend = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
 
 
-codegraph-type-contracts = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+codegraph-type-contracts = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
 
 
-codegraph-naming = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+codegraph-naming = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
 
 
-codegraph-classifier = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+codegraph-classifier = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
 
 
-codegraph-config = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+codegraph-config = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
 
 
-codegraph-ext-points = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+codegraph-ext-points = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
 
 
-codegraph-workflow = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+codegraph-workflow = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
 
 
-codegraph-ops = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+codegraph-ops = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+
+# Hand-written crates (CONTRIBUTING.md: Decimal money, thiserror errors,
+# proptest for invariants).
+rust_decimal = "1"
+rust_decimal_macros = "1"
+thiserror = "2"
+proptest = "1"
 
 tokio = { version = "1", features = ["full"] }
 clap = { version = "4", features = ["derive"] }

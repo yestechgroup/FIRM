@@ -1,6 +1,6 @@
 /// FIRM — core domain: shared datatypes (package `firm.core`).
 ///
-/// Scalar types that several FIRM packages use as attribute types. Value
+/// Scalar types and codelists that several FIRM packages use. Value
 /// objects (addresses, jurisdictions, identifiers, sources) cannot live
 /// here: `.mox` allows `contains` only within one package, and a package is
 /// one file, so each value object sits in the package of the classes that
@@ -33,4 +33,22 @@ type Amount wraps String {
 /// A raw JSON document (`JSONB` in Postgres, `serde_json::Value` in Rust).
 type Json wraps String {
     format "json"
+}
+
+/// Where a fact comes from, and so how far it can be relied on (#3 §6).
+/// Attestation by an accountant is not verification, and neither is a
+/// rating. FIRM keeps the four apart so that every result can say which
+/// of its inputs are assumptions. Provenance on every fact is #28; this
+/// codelist is its first piece.
+enum ProvenanceKind {
+    /// Checked against an authoritative source (a register, a signed
+    /// agreement, a bank statement).
+    VERIFIED as "Verified" = 0
+    /// Attested by an accountant or another professional, but not
+    /// independently verified.
+    ATTESTED as "Attested" = 1
+    /// A valuation by a third-party valuer.
+    VALUATION as "Valuation" = 2
+    /// A model or management assumption.
+    ASSUMPTION as "Assumption" = 3
 }

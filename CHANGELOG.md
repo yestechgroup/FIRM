@@ -39,3 +39,38 @@ All notable changes to FIRM are recorded here. The format follows
   `model/core/iso.mox` by `scripts/model/gen-iso.py` (was
   `gen-iso3166.py` / `iso3166.mox`), and the shared `Amount` and `Json`
   datatypes in `firm.core`.
+- Assets and valuations in the model (#23), domain `collateral`: `Asset`
+  (asset class, owner, identifiers, location, situs, realisation cost and
+  time to realise) with `Valuation`s on a market, orderly-liquidation,
+  forced-sale or book basis and their adjustments (depreciation,
+  impairment, bad debt). The $2m market / $1.5m forced-sale property of
+  #3 §4.2 round-trips in `hurl/30_collateral_valuations.hurl`.
+- Security interests in the model (#24), domain `security_interests`:
+  `SecurityInterest` (kind, grantor, secured party or security trustee,
+  many-to-many links to assets and to secured obligations, all-assets
+  security, stated ranking, maximum secured amount, governing law,
+  registration, perfection and enforceability). Bank A's first and Bank
+  B's second mortgage over one property (#1 §2.B), and
+  cross-collateralisation, round-trip in
+  `hurl/40_security_interests.hurl`.
+- Guarantees and credit support in the model (#25), domain
+  `credit_support`: `Guarantee` (guarantor, beneficiary, covered
+  obligations, direction, payment or collection liability, cap,
+  joint-and-several, dates) and `CreditSupport` (letters of credit, cash
+  collateral, surety bonds, credit insurance, keepwells, comfort letters).
+  The parent guarantee of #1 §2.C round-trips in
+  `hurl/50_credit_support.hurl`.
+- `ProvenanceKind` (verified, attested, valuation, assumption) in
+  `firm.core`, the first piece of #28, used on valuations, security
+  interests, guarantees and credit support.
+- ADR-004 (waterfall representation and execution, #15), ADR-007
+  (verification strategy and invariant catalogue INV-001 to INV-013, #18)
+  and ADR-008 (codegraph and Pherolang, #59).
+- Distribution primitives in `firm-engine` (#33): `sequential`,
+  `pro_rata`, `by_class` and `cap`, computed exactly in integer minor units
+  with largest-remainder rounding. Property tests, a golden test of the
+  #1 §4 waterfall, Kani proofs of the integer core, and a `kani` CI job.
+
+### Changed
+- codegraph bumped from `1e399fb` to `36b1239` (shadcn-svelte template
+  update; the project templates and toolchain are unchanged).
