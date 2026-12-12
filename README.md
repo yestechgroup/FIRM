@@ -22,8 +22,9 @@ hand-written in pure Rust.
 
 ```
 model/<domain>/         one folder per domain (pherolang)    ─┐
-  core/                   shared datatypes, ISO 3166-1 codes    │
-  entities/               legal entities and group structure    ├─ just generate ─► generated/
+  core/                   shared datatypes, ISO 3166 / 4217     │
+  entities/               legal entities and group structure    │
+  obligations/            obligations, capital instruments      ├─ just generate ─► generated/
 model/firm_api.rosetta  analysis endpoints (manual functions)   │
 cli.ifml                CLI commands for those functions     ─┘
 domains.toml, profiles.toml, extension-points.toml, codegraph-ops.toml

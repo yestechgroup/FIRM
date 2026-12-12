@@ -119,9 +119,11 @@ Principles (#3 §8):
 1. Edit the model sources:
    - `model/<domain>/`: one folder per codegraph domain, each with its own
      Postgres schema, API prefix (`/api/v1/<domain>`) and UI section.
-     `model/core/` holds shared datatypes and the ISO 3166-1 codelist,
-     `model/entities/` legal entities and group structure; further domains
-     (securities, obligations, ...) get their own folders.
+     `model/core/` holds shared datatypes and the ISO 3166-1 and ISO 4217
+     codelists, `model/entities/` legal entities and group structure,
+     `model/obligations/` financial obligations, capital instruments and
+     their holdings; further domains (securities, ...) get their own
+     folders.
      - `<domain>.mox`: classes, enums, relationships. A package is one file,
        and `contains` stays within a package; cross-domain links are
        `refers`.

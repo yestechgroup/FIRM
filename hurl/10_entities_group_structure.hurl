@@ -262,7 +262,7 @@ HTTP 200
 jsonpath "$.data.subject_id" == "{{opco_id}}"
 jsonpath "$.data.interested_party_id" == "{{holdco_id}}"
 jsonpath "$.data.interests" count == 2
-jsonpath "$.data.interests[0].share.exact" == 100
+jsonpath "$.data.interests[0].share.exact" toFloat == 100
 jsonpath "$.data.relationship_type" == "IS_DIRECTLY_CONSOLIDATED_BY"
 jsonpath "$.data.accounting_standard" == "IFRS"
 jsonpath "$.data.periods[0].period_type" == "ACCOUNTING_PERIOD"

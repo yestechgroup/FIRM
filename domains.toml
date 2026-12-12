@@ -21,7 +21,8 @@ type_suffix = ""
 # with its own Postgres schema, API prefix and UI section. Cross-domain
 # links are `refers`; `contains` stays within a package.
 
-# Shared datatypes (firm.core) and the ISO 3166-1 codelist (firm.iso).
+# Shared datatypes (firm.core) and the ISO 3166-1 / ISO 4217 codelists
+# (firm.iso).
 # Not called `common`: codegraph keeps every codelist table in a Postgres
 # schema of that name, and a domain sharing it collides with them.
 [domains.core]
@@ -35,6 +36,12 @@ label = "Legal entities and group structure"
 schema_dir = "entities"
 postgres_schema = "entities"
 
+# Financial obligations and capital instruments, and who holds them.
+[domains.obligations]
+label = "Obligations and capital instruments"
+schema_dir = "obligations"
+postgres_schema = "obligations"
+
 [namespaces."firm.core"]
 domain = "core"
 
@@ -43,6 +50,9 @@ domain = "core"
 
 [namespaces."firm.entities"]
 domain = "entities"
+
+[namespaces."firm.obligations"]
+domain = "obligations"
 
 # Analysis endpoints (model/firm_api.rosetta). No functions yet; the domain
 # they belong to is decided with #53 / #55.

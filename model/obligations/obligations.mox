@@ -1,0 +1,285 @@
+/// FIRM — financial obligations and capital instruments (package
+/// `firm.obligations`).
+///
+/// The instruments that make up an organisation's capital structure (#3
+/// §4.1, #1 §2.A): loans, bonds, leases, trade and statutory obligations,
+/// contingent liabilities and the equity classes beneath them, and who
+/// holds each of them.
+///
+/// Two standards shape this package:
+///
+/// - ACTUS (dictionary 1.4, as vendored by actus-rs). The contract type,
+///   contract role and contract performance codelists are ACTUS's own, and
+///   the amounts and dates FIRM keeps as columns use ACTUS terms: notional
+///   principal (`NT`), accrued interest (`IPAC`), nominal interest rate
+///   (`IPNR`), initial exchange date (`IED`), maturity date (`MD`) and
+///   status date (`SD`). An obligation that ACTUS can simulate also carries
+///   its full ACTUS contract terms as JSON (ADR-006, #17); the adapter in
+///   `firm-actus` reads them. Statutory claims, trade creditors and equity
+///   stay native FIRM obligations without ACTUS terms.
+/// - ISO securities identification: ISIN (ISO 6166), CFI (ISO 10962) and
+///   ISO 4217 currencies.
+///
+/// What is NOT here, by design:
+///
+/// - Ranking. "Senior", "subordinated" and "pari passu" describe how an
+///   obligation ranks against others, which is a relationship between
+///   obligations (priority arrangements, #26), not a property of one. The
+///   instrument kind says what the instrument is; the priority graph says
+///   where it ranks. ACTUS's own `seniority` term is not used.
+/// - Secured or unsecured. That follows from the security interests over
+///   assets that secure the obligation (#24), not from a flag here.
+/// - Claims at a date, and the history of who held what when (#22, #27).
+///
+/// This package is the `obligations` domain (Postgres schema
+/// `obligations`, API prefix `/api/v1/obligations`); see domains.toml.
+package firm.obligations
+
+// ---------------------------------------------------------------------------
+// Codelists
+// ---------------------------------------------------------------------------
+
+/// What an instrument is, in capital-structure terms (#1 §2.A, #3 §4.1).
+/// It classifies the instrument; it does not rank it (see #26).
+enum InstrumentKind {
+    /// A bilateral or syndicated loan, including term loans and drawn
+    /// revolving facilities.
+    LOAN as "Loan" = 0
+    /// A bond, note or debenture issued to investors.
+    BOND as "Bond" = 1
+    /// A lease liability (finance or right-of-use lease).
+    LEASE as "Lease" = 2
+    /// Debt that is contractually subordinated to other debt.
+    SUBORDINATED_DEBT as "Subordinated debt" = 3
+    /// Mezzanine financing: subordinated debt, often with an equity
+    /// kicker, ranking between senior debt and equity.
+    MEZZANINE as "Mezzanine" = 4
+    /// Debt convertible into equity of the obligor.
+    CONVERTIBLE_DEBT as "Convertible debt" = 5
+    /// Preference shares: equity with a preferred claim on dividends and
+    /// on distributions in a winding-up.
+    PREFERRED_EQUITY as "Preferred equity" = 6
+    /// Ordinary (common) shares: the residual claim.
+    ORDINARY_EQUITY as "Ordinary equity" = 7
+    /// An obligation that arises only if an uncertain event occurs (for
+    /// example an indemnity or a disputed claim). Guarantees given are
+    /// modelled as credit support (#25).
+    CONTINGENT_LIABILITY as "Contingent liability" = 8
+    /// Trade creditors: amounts owed to suppliers.
+    TRADE as "Trade payable" = 9
+    /// Obligations imposed by law rather than by contract: taxes,
+    /// employee entitlements, social security contributions.
+    STATUTORY as "Statutory obligation" = 10
+}
+
+/// ACTUS contract type (taxonomy of dictionary 1.4): the contract types
+/// actus-rs evaluates. The literal is the ACTUS acronym.
+enum ContractType {
+    ANN as "Annuity" = 0
+    BCS as "Boundary Controlled Switch" = 1
+    CAPFL as "Cap Floors" = 2
+    CDSWP as "Credit Default Swap" = 3
+    CEC as "Collateral" = 4
+    CEG as "Guarantee" = 5
+    CLM as "Call Money" = 6
+    COM as "Commodity" = 7
+    CSH as "Cash" = 8
+    FUTUR as "Future" = 9
+    FXOUT as "Foreign Exchange Outright" = 10
+    LAM as "Linear Amortizer" = 11
+    LAX as "Exotic Linear Amortizer" = 12
+    MAR as "Margining" = 13
+    NAM as "Negative Amortizer" = 14
+    OPTNS as "Option" = 15
+    PAM as "Principal at Maturity" = 16
+    STK as "Stock" = 17
+    SWAPS as "Swap" = 18
+    SWPPV as "Plain Vanilla Swap" = 19
+    UMP as "Undefined Maturity Profile" = 20
+}
+
+/// ACTUS contract role (`CNTRL`): the side of the contract its terms are
+/// written from. For an obligation seen from the obligor this is normally
+/// `RPL` (real position liability).
+enum ContractRole {
+    RPA as "Real Position Asset" = 0
+    RPL as "Real Position Liability" = 1
+    RFL as "Receive First Leg" = 2
+    PFL as "Pay First Leg" = 3
+    RF as "Receive Fix" = 4
+    PF as "Pay Fix" = 5
+    BUY as "Buyer" = 6
+    SEL as "Seller" = 7
+    COL as "Collateral Position" = 8
+    CNO as "Close out Netting" = 9
+    UDL as "Underlying" = 10
+    UDLP as "Underlying Plus" = 11
+    UDLM as "Underlying Minus" = 12
+}
+
+/// ACTUS contract performance (`PRF`): whether the obligation is
+/// performing, and if not how far it has gone towards default.
+enum ContractPerformance {
+    PF as "Performant" = 0
+    DL as "Delayed" = 1
+    DQ as "Delinquent" = 2
+    DF as "Default" = 3
+    MA as "Matured" = 4
+    TE as "Terminated" = 5
+}
+
+// ---------------------------------------------------------------------------
+// Value objects
+// ---------------------------------------------------------------------------
+
+/// An identifier of the instrument other than its ISIN: FIGI, CUSIP, a
+/// loan facility reference, or an internal id. Same shape as the BODS
+/// identifier on entities.
+class InstrumentIdentifier {
+    /// The identifier.
+    String identifier {
+        minLength 1
+    }
+
+    /// The scheme, when it is a securities identifier scheme.
+    firm.entities.SecuritiesIdScheme [0..1] scheme
+
+    /// Name of the scheme otherwise (for example "Facility agreement").
+    String [0..1] schemeName
+}
+
+// ---------------------------------------------------------------------------
+// Entities
+// ---------------------------------------------------------------------------
+
+/// A financial obligation or capital instrument of one obligor: a loan, a
+/// bond issue, a lease, a trade or statutory liability, a contingent
+/// liability, or a class of shares. One record per instrument (per bond
+/// issue, per facility, per share class), however many parties hold it;
+/// the holders are `Holding` records.
+///
+/// Amounts are in `currency` and stated as of `statusDate`. For equity,
+/// `notionalPrincipal` is the paid-in capital of the class and `quantity`
+/// the number of shares.
+///
+/// Deletion: at the pinned codegraph revision `obligor` is
+/// `ON DELETE RESTRICT` (an obligor with obligations cannot be hard-deleted)
+/// and `holderRepresentative` is `SET NULL`. The generated API
+/// soft-deletes.
+class FinancialObligation {
+    /// Name of the instrument, as the documents call it (for example
+    /// "Senior secured term loan B" or "6.25% notes due 2031").
+    String name {
+        minLength 1
+    }
+
+    /// What the instrument is.
+    InstrumentKind instrumentKind
+
+    /// The party that owes the obligation: the borrower, issuer, lessee
+    /// or debtor; for equity, the company whose shares these are.
+    refers firm.entities.LegalEntity [1] obligor
+
+    /// Facility agent, bond trustee or other representative of the
+    /// holders, if there is one. (`agent` is a reserved word in .mox.)
+    refers firm.entities.LegalEntity [0..1] holderRepresentative
+
+    /// ISO 6166 ISIN, for securities.
+    String [0..1] isin {
+        pattern "^[A-Z]{2}[A-Z0-9]{9}[0-9]$"
+    }
+
+    /// ISO 10962 CFI code, for securities.
+    String [0..1] cfiCode {
+        pattern "^[A-Z]{6}$"
+    }
+
+    /// Other identifiers of the instrument.
+    contains InstrumentIdentifier [0..*] identifiers
+
+    /// ISO 4217 currency the amounts are denominated in (ACTUS `CUR`).
+    firm.iso.CurrencyCode currency
+
+    /// Principal: the committed or issued amount (ACTUS `NT`). For equity,
+    /// the paid-in capital of the class.
+    firm.core.Amount notionalPrincipal
+
+    /// Principal outstanding at `statusDate`, when it differs from the
+    /// notional (amortised, partly drawn or partly repaid).
+    firm.core.Amount [0..1] outstandingPrincipal
+
+    /// Interest accrued and unpaid at `statusDate` (ACTUS `IPAC`).
+    firm.core.Amount [0..1] accruedInterest
+
+    /// Nominal interest rate, as a percentage (6.25 means 6.25%). ACTUS
+    /// `IPNR` is the same rate as a fraction: this value divided by 100.
+    firm.core.Percentage [0..1] nominalInterestRate
+
+    /// Number of units: shares in a share class, bonds in an issue (ACTUS
+    /// `QT`).
+    firm.core.Amount [0..1] quantity
+
+    /// Date the amounts above are stated at (ACTUS `SD`).
+    date [0..1] statusDate
+
+    /// Date the principal was first exchanged: drawdown, issue or lease
+    /// commencement (ACTUS `IED`).
+    date [0..1] initialExchangeDate
+
+    /// Contractual maturity (ACTUS `MD`). Absent for perpetual
+    /// instruments and equity.
+    date [0..1] maturityDate
+
+    /// Whether the obligation is performing (ACTUS `PRF`).
+    ContractPerformance [0..1] performance
+
+    /// ACTUS contract type, when the obligation can be simulated by ACTUS.
+    ContractType [0..1] actusContractType
+
+    /// ACTUS contract role the terms are written from.
+    ContractRole [0..1] actusContractRole
+
+    /// The full ACTUS contract terms (ADR-006), keyed by ACTUS term
+    /// identifier. FIRM stores them unchanged; `firm-actus` evaluates
+    /// them. When present they must agree with the columns above.
+    firm.core.Json [0..1] actusTerms
+
+    /// Free-text description.
+    String [0..1] description
+}
+
+/// A position in an obligation: who holds how much of it. A bilateral loan
+/// has one holding (the lender); a bond issue, a syndicated loan or a share
+/// class has one per holder. Holdings are what a claim against the obligor
+/// is built from (#22).
+///
+/// Shareholdings in equity classes are holdings too. They are not the same
+/// record as an `OwnershipOrControl` relationship: a holding is a position
+/// in one instrument, while ownership-or-control describes the group
+/// relationship the positions give rise to.
+///
+/// When holdings change over time is not modelled here; effective dating
+/// comes with #22 and #27.
+///
+/// Deletion: codegraph at the pinned revision gives the first reference by
+/// field name (`financialObligation`) `ON DELETE CASCADE` and `holder`
+/// `RESTRICT`, so a hard delete of an obligation removes its holdings and a
+/// holder with holdings cannot be hard-deleted. The generated API
+/// soft-deletes.
+class Holding {
+    /// The obligation held. (`obligation` is a reserved word in .mox.)
+    refers FinancialObligation [1] financialObligation
+
+    /// The party holding it: lender, bondholder, lessor, supplier, tax
+    /// authority or shareholder.
+    refers firm.entities.LegalEntity [1] holder
+
+    /// Principal held, in the obligation's currency.
+    firm.core.Amount [0..1] principalHeld
+
+    /// Units held: bonds or shares.
+    firm.core.Amount [0..1] quantityHeld
+
+    /// Share of the obligation held, as a percentage (0 to 100).
+    firm.core.Percentage [0..1] percentageHeld
+}
