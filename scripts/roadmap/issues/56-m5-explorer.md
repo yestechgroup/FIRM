@@ -8,13 +8,13 @@ parent: f-m5
 ---
 ## Context
 
-The generated SvelteKit app provides CRUD pages for every class. The explorer adds the visual analysis that lets someone see how assumption changes affect creditor recoveries (#3 §9).
+The generated SvelteKit app provides CRUD pages for every class, including persisted runs. The explorer adds the visual analysis that lets someone see how assumption changes affect creditor recoveries (#3 §9).
 
 ## Scope
 
 - Structure graph view (entities, obligations, assets, security interests, guarantees, priority edges) linking to generated detail pages
-- Waterfall / recovery chart per creditor and obligation (recovery vs loss)
-- Assumption controls (haircuts, costs, recovery period, default date) re-running via WASM
+- Waterfall / recovery chart per creditor and obligation, reading persisted `RecoveryRun`s through the generated API
+- Assumption controls (haircuts, costs, recovery period, default date) re-running instantly via WASM, with a button to save a run through the `Run` function
 - Trace drill-down from any figure; provenance badges (verified/attested/valuation/assumption)
 - Added as hand-written routes/components alongside the generated app (template shadowing only where unavoidable)
 
