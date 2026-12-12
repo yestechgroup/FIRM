@@ -321,8 +321,8 @@ Authorization: Bearer {{api_key}}
 HTTP 200
 [Asserts]
 jsonpath "$.data.secured_obligations" count == 2
-jsonpath "$.data.secured_obligations" includes "{{loan_a_id}}"
-jsonpath "$.data.secured_obligations" includes "{{overdraft_a_id}}"
+jsonpath "$.data.secured_obligations" contains "{{loan_a_id}}"
+jsonpath "$.data.secured_obligations" contains "{{overdraft_a_id}}"
 jsonpath "$.data.maximum_secured_amount" toFloat == 400000
 
 # The company has granted four security interests.

@@ -1,0 +1,122 @@
+// FIRM deployment model (pherolang `.deploy`).
+//
+// The logical architecture: one API component per bounded-context domain,
+// a gateway in front of them, and the shared Postgres behind them. The
+// `cloudflare` profile projects it onto Cloudflare Workers: codegraph's
+// workers topology generates one Worker crate per domain component
+// (generated/workers/<domain>/) plus the gateway (generated/workers/gateway/).
+//
+// How codegraph reads this file (codegraph scaffold/worker.rs, DeployShape):
+//   * the first `cloudflareWorkers` profile, its first deployment, and that
+//     deployment's application decide the topology;
+//   * a component of kind `api` named like a domains.toml domain is that
+//     domain's Worker; its `connects` edges to other domain components become
+//     Worker service bindings;
+//   * the `api` component named `gateway` is the shared entry point; only the
+//     domains it `connects` to are bound in its wrangler.toml.
+//
+// Every domain reaches the database through Hyperdrive: a Worker cannot open
+// a raw TCP pool, so the Postgres database is `storage: external` and the
+// profile maps `database -> cloudflare.hyperdrive` (pherolang #479).
+// Cross-domain reads stay same-database SQL joins (remote_include_mode
+// "sql"), so the domain Workers need no service bindings between them.
+
+import "../structures/structures.ddd"
+import "../entities/entities.ddd"
+import "../obligations/obligations.ddd"
+import "../collateral/collateral.ddd"
+import "../security_interests/security_interests.ddd"
+import "../credit_support/credit_support.ddd"
+import "../priority/priority.ddd"
+
+application Firm {
+    // Public entry point: forwards /api/v1/<domain>/... to the domain Worker.
+    component gateway: api {
+        health: "/health"
+    }
+
+    // Shared datatypes and the ISO codelists (firm.core, firm.iso). No .ddd
+    // design: the domain holds codelists only.
+    component core: api {
+        health: "/health"
+    }
+    component structures: api {
+        design "../structures/structures.ddd#structures"
+        health: "/health"
+    }
+    component entities: api {
+        design "../entities/entities.ddd#entities"
+        health: "/health"
+    }
+    component obligations: api {
+        design "../obligations/obligations.ddd#obligations"
+        health: "/health"
+    }
+    component collateral: api {
+        design "../collateral/collateral.ddd#collateral"
+        health: "/health"
+    }
+    component security_interests: api {
+        design "../security_interests/security_interests.ddd#security_interests"
+        health: "/health"
+    }
+    component credit_support: api {
+        design "../credit_support/credit_support.ddd#credit_support"
+        health: "/health"
+    }
+    component priority: api {
+        design "../priority/priority.ddd#priority"
+        health: "/health"
+    }
+
+    // The shared Supabase Postgres: one schema per domain, RLS, pgmq.
+    component db: database {
+        engine: postgres
+        storage: external
+    }
+
+    connects gateway -> core
+    connects gateway -> structures
+    connects gateway -> entities
+    connects gateway -> obligations
+    connects gateway -> collateral
+    connects gateway -> security_interests
+    connects gateway -> credit_support
+    connects gateway -> priority
+
+    connects core -> db
+    connects structures -> db
+    connects entities -> db
+    connects obligations -> db
+    connects collateral -> db
+    connects security_interests -> db
+    connects credit_support -> db
+    connects priority -> db
+}
+
+// Cloudflare Workers with Postgres over Hyperdrive.
+profile cloudflare {
+    target: cloudflareWorkers
+    defaults {
+        gateway.runtime: worker
+        core.runtime: worker
+        structures.runtime: worker
+        entities.runtime: worker
+        obligations.runtime: worker
+        collateral.runtime: worker
+        security_interests.runtime: worker
+        credit_support.runtime: worker
+        priority.runtime: worker
+    }
+    mappings {
+        api -> cloudflare.workers
+        database -> cloudflare.hyperdrive
+    }
+    // Postgres is reached through Hyperdrive, never mapped onto D1.
+    require (db.engine == "postgres")
+    prohibit (db.storage == "managed")
+}
+
+deployment production for Firm {
+    use cloudflare
+}

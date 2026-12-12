@@ -185,8 +185,9 @@ HTTP 201
 [Captures]
 mezz_id: jsonpath "$.data.id"
 
-# An amount without its currency breaks a design invariant (#60, DD5)
-# and is refused as a typed error naming the class.
+# An amount without its currency breaks a design invariant (#60, DD5).
+# Under the Workers topology it is enforced by a CHECK constraint
+# (db/invariants.sql), which the workers answer as 422.
 POST {{base_url}}/api/v1/security_interests/security-interest
 Authorization: Bearer {{api_key}}
 {
@@ -201,9 +202,9 @@ Authorization: Bearer {{api_key}}
   "provenance": "ASSUMPTION"
 }
 
-HTTP 409
+HTTP 422
 [Asserts]
-jsonpath "$.error.code" == "INVARIANT_VIOLATION"
+jsonpath "$.error.message" contains "security_interest_maximum_secured_amount_has_currency"
 
 # --- Intercreditor agreement -----------------------------------------------------
 

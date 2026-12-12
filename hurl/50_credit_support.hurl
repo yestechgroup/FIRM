@@ -195,8 +195,8 @@ HTTP 200
 [Asserts]
 jsonpath "$.data.guarantor_id" == "{{parent_id}}"
 jsonpath "$.data.covered_obligations" count == 2
-jsonpath "$.data.covered_obligations" includes "{{loan_id}}"
-jsonpath "$.data.covered_obligations" includes "{{lease_id}}"
+jsonpath "$.data.covered_obligations" contains "{{loan_id}}"
+jsonpath "$.data.covered_obligations" contains "{{lease_id}}"
 jsonpath "$.data.direction" == "DOWNSTREAM"
 jsonpath "$.data.liability" == "PAYMENT"
 jsonpath "$.data.cap" toFloat == 3500000
