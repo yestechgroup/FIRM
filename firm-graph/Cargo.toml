@@ -15,3 +15,6 @@ codegraph-grafeo = { workspace = true }
 codegraph-core = { workspace = true }
 clap = { workspace = true }
 tokio = { workspace = true }
+
+# Not part of the hand-written crates: keep codegraph's scaffold defaults.
+[lints]

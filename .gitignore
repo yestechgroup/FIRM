@@ -22,4 +22,7 @@ generated/src/api/*
 generated/src/api/*/*
 !generated/src/api/*/handwritten_routes.rs
 .env
+# codegraph-ops artifacts and caches
+/test-results
+/.graph-cache
 *.log

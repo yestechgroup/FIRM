@@ -7,3 +7,6 @@ publish = false
 [dependencies]
 codegraph-ops = { workspace = true }
 tokio = { workspace = true }
+
+# Not part of the hand-written crates: keep codegraph's scaffold defaults.
+[lints]

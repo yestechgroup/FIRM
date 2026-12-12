@@ -29,8 +29,94 @@ allow = [
     "Unlicense",
     "Zlib",
     "CC0-1.0",
+    # webpki-roots / webpki-root-certs (Mozilla CA bundle), used by the generated app.
+    "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.9
+
+# Copyleft crates that reach the workspace only through the codegen
+# toolchain (codegraph / pherolang: the language-server and verification
+# layers). They are part of the `firm-graph` build tool and are not linked
+# into anything FIRM ships. A cargo-deny run over the generated app
+# (generated/Cargo.toml) found none of them there; giving the generated app
+# its own dependency policy is follow-up work on #61.
+exceptions = [
+    { crate = "auto-lsp", allow = ["GPL-3.0"] },
+    { crate = "auto-lsp-codegen", allow = ["GPL-3.0"] },
+    { crate = "auto-lsp-core", allow = ["GPL-3.0"] },
+    { crate = "auto-lsp-default", allow = ["GPL-3.0"] },
+    { crate = "auto-lsp-server", allow = ["GPL-3.0"] },
+    { crate = "creusot-std", allow = ["LGPL-2.1-or-later"] },
+    { crate = "creusot-std-proc", allow = ["LGPL-2.1-or-later"] },
+]
+
+
+# codegraph is MIT (its README) but its crates declare no `license` field.
+# Remove these once upstream adds the metadata.
+[[licenses.clarify]]
+crate = "codegraph"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-backend"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-classifier"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-config"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-core"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-ext-points"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-generate"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-grafeo"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-naming"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-targets"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-type-contracts"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-workflow"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-ops"
+expression = "MIT"
+license-files = []
 
 [licenses.private]
 # Workspace crates are publish = false.

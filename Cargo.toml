@@ -68,6 +68,5 @@ codegraph-workflow = { git = "https://github.com/magick93/codegraph.git", rev = 
 
 codegraph-ops = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
 
-serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["full"] }
 clap = { version = "4", features = ["derive"] }
