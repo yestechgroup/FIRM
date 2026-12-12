@@ -6,6 +6,23 @@ All notable changes to FIRM are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Deployment model `model/deploy/firm.deploy` (pherolang `.deploy`): one
+  API component per domain, a gateway and Postgres, projected onto
+  Cloudflare Workers with Postgres over Hyperdrive. Codegraph generates one
+  Worker crate per domain and the gateway from it (`generated/workers/`).
+- Checked SQL read models (`.ddd` DD10), each a `.sql` file in the domain's
+  `queries/` folder exposed as an HTTP QUERY route
+  (`/api/v1/<domain>/<entity>/actions/<op>`): security interests over an
+  asset and securing an obligation, asset valuations as of a date (latest
+  per basis), obligations maturing by a date, credit support expiring by a
+  date, and priority arrangements in force on a date. `firm.core.Uuid`
+  carries ids in their DTOs.
+- `db/invariants.sql`: the `.ddd` design invariants as CHECK constraints.
+- `just migrate` (`ops/migrate.sh`) and a native Workers API suite
+  (`just api`, `ops/workers-api.sh`) that boots the domain Workers and the
+  gateway and runs `hurl/` through the gateway. CI runs it against a
+  Supabase Postgres service, after compile-checking the Workers natively
+  and for wasm32 (#61).
 - Roadmap to v0.1 (`ROADMAP.md`, epic #4) and the script that keeps the
   GitHub issues in step with it (`scripts/roadmap/`).
 - The repository scaffolded as a codegraph consumer project (#19): the
@@ -100,6 +117,12 @@ All notable changes to FIRM are recorded here. The format follows
   #1 §4 waterfall, Kani proofs of the integer core, and a `kani` CI job.
 
 ### Changed
+- Generation switched from the monolith with SeaORM to the Workers topology
+  with the cornucopia persistence provider. `just check-generated` and
+  `just api` need a migrated database (`just migrate`).
+- A broken design invariant is now answered 422 by a CHECK constraint, not
+  409 `INVARIANT_VIOLATION`: codegraph generates invariant checks only for
+  the monolith.
 - Every hurl example creates its own financial structure and carries
   provenance on every record. The smoke entity is now
   `structures/financial-structure`.

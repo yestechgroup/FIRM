@@ -332,3 +332,62 @@ Authorization: Bearer {{api_key}}
 HTTP 200
 [Asserts]
 jsonpath "$.data" count == 4
+
+# --- Read models: by asset and by obligation (DD10, queries/*.sql) -------------
+
+# Over the property: both mortgages in stated ranking order, then Bank B's
+# general security (all assets of the property's owner, unranked).
+QUERY {{base_url}}/api/v1/security_interests/security-interest/actions/over_asset
+Authorization: Bearer {{api_key}}
+{
+  "asset": "{{property_id}}"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 3
+jsonpath "$.data[0].security_interest_id" == "{{mortgage_a_id}}"
+jsonpath "$.data[0].stated_ranking" == 1
+jsonpath "$.data[1].security_interest_id" == "{{mortgage_b_id}}"
+jsonpath "$.data[2].security_interest_id" == "{{gsa_b_id}}"
+jsonpath "$.data[2].kind" == "GENERAL_SECURITY"
+
+# Over the equipment: Bank A's capped charge and Bank B's general security.
+QUERY {{base_url}}/api/v1/security_interests/security-interest/actions/over_asset
+Authorization: Bearer {{api_key}}
+{
+  "asset": "{{equipment_id}}"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 2
+jsonpath "$.data[*].security_interest_id" contains "{{charge_a_id}}"
+jsonpath "$.data[*].security_interest_id" contains "{{gsa_b_id}}"
+jsonpath "$.data[?(@.security_interest_id == '{{charge_a_id}}')].maximum_secured_amount" nth 0 toFloat == 400000
+
+# Securing Bank A's loan: the first mortgage, then the cross-collateralised
+# charge.
+QUERY {{base_url}}/api/v1/security_interests/security-interest/actions/securing_obligation
+Authorization: Bearer {{api_key}}
+{
+  "financialObligation": "{{loan_a_id}}"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 2
+jsonpath "$.data[0].security_interest_id" == "{{mortgage_a_id}}"
+jsonpath "$.data[1].security_interest_id" == "{{charge_a_id}}"
+
+# Securing Bank A's overdraft: the charge only.
+QUERY {{base_url}}/api/v1/security_interests/security-interest/actions/securing_obligation
+Authorization: Bearer {{api_key}}
+{
+  "financialObligation": "{{overdraft_a_id}}"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 1
+jsonpath "$.data[0].security_interest_id" == "{{charge_a_id}}"

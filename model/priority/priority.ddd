@@ -55,6 +55,32 @@ application FirmPriority {
                 where (self.provenance == wanted)
                 sort effectiveFrom
                 page limit 100 max 1000;
+
+            /// Arrangements of a structure that apply on a date: an
+            /// absent `effectiveFrom` or `effectiveTo` leaves that end of
+            /// the period open, and both ends are inclusive.
+            ArrangementInForce[] inForceOn(Uuid structure, date day)
+                sql "queries/in_force_on.sql";
+        }
+
+        /// HTTP QUERY routes over the read models:
+        /// QUERY /api/v1/priority/priority-arrangement/actions/<op>.
+        service PriorityArrangementService {
+            inForceOn => PriorityArrangementRepository.inForceOn;
+        }
+
+        /// A priority arrangement as it applies on a date.
+        dto ArrangementInForce {
+            Uuid arrangementId;
+            Uuid seniorId;
+            Uuid juniorId;
+            PriorityRelation relation;
+            PriorityBasis basis;
+            Uuid[0..1] debtorId;
+            Uuid[0..1] agreementId;
+            date[0..1] effectiveFrom;
+            date[0..1] effectiveTo;
+            ProvenanceKind provenance;
         }
     }
 }

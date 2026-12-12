@@ -159,3 +159,81 @@ Authorization: Bearer {{api_key}}
 HTTP 200
 [Asserts]
 jsonpath "$.data" count == 2
+
+# --- Read model: valuations as of a date (DD10, queries/valuations_as_of.sql) --
+
+# Plant valued twice: the later valuation supersedes the earlier one.
+POST {{base_url}}/api/v1/collateral/asset
+Authorization: Bearer {{api_key}}
+{
+  "structure_id": "{{structure_id}}",
+  "provenance": "ATTESTED",
+  "name": "Plant and machinery",
+  "asset_class": "PLANT_AND_EQUIPMENT",
+  "owner_id": "{{owner_id}}",
+  "valuations": [
+    {
+      "basis": "BOOK",
+      "amount": "500000.00",
+      "currency": "NZD",
+      "valuation_date": "2025-06-30",
+      "provenance": "ATTESTED",
+      "adjustments": []
+    },
+    {
+      "basis": "BOOK",
+      "amount": "420000.00",
+      "currency": "NZD",
+      "valuation_date": "2026-06-30",
+      "provenance": "ATTESTED",
+      "adjustments": []
+    }
+  ]
+}
+
+HTTP 201
+[Captures]
+plant_id: jsonpath "$.data.id"
+
+# At the end of 2025 only the plant had been valued, at its first value.
+QUERY {{base_url}}/api/v1/collateral/asset/actions/valuations_as_of
+Authorization: Bearer {{api_key}}
+{
+  "structure": "{{structure_id}}",
+  "asOf": "2025-12-31"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 1
+jsonpath "$.data[0].asset_id" == "{{plant_id}}"
+jsonpath "$.data[0].valuation_date" == "2025-06-30"
+jsonpath "$.data[0].amount" toFloat == 500000
+
+# A year later: the plant at its second value, the property on both of its
+# bases (market and forced sale kept apart), and the receivables at book.
+QUERY {{base_url}}/api/v1/collateral/asset/actions/valuations_as_of
+Authorization: Bearer {{api_key}}
+{
+  "structure": "{{structure_id}}",
+  "asOf": "2026-12-31"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 4
+jsonpath "$.data[?(@.asset_id == '{{plant_id}}')].amount" nth 0 toFloat == 420000
+jsonpath "$.data[?(@.asset_id == '{{property_id}}')].basis" contains "MARKET"
+jsonpath "$.data[?(@.asset_id == '{{property_id}}')].basis" contains "FORCED_SALE"
+jsonpath "$.data[?(@.asset_id == '{{receivables_id}}')].amount" nth 0 toFloat == 850000
+
+# A missing parameter is refused by name.
+QUERY {{base_url}}/api/v1/collateral/asset/actions/valuations_as_of
+Authorization: Bearer {{api_key}}
+{
+  "structure": "{{structure_id}}"
+}
+
+HTTP 422
+[Asserts]
+jsonpath "$.error.details[0].field" == "asOf"

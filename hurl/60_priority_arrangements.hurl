@@ -368,3 +368,71 @@ Authorization: Bearer {{api_key}}
 HTTP 200
 [Asserts]
 jsonpath "$.data" count == 4
+
+# --- Read model: in force on a date (DD10, queries/in_force_on.sql) ------------
+
+# A letter of priority that applied until the intercreditor deed replaced
+# it: Bank B's loan ahead of Bank A's, through 29 June 2025.
+POST {{base_url}}/api/v1/priority/priority-arrangement
+Authorization: Bearer {{api_key}}
+{
+  "structure_id": "{{structure_id}}",
+  "senior_id": "{{loan_b_id}}",
+  "junior_id": "{{loan_a_id}}",
+  "relation": "RANKS_AHEAD",
+  "basis": "CONTRACT",
+  "debtor_id": "{{company_id}}",
+  "asset_pool": [],
+  "effective_from": "2024-06-01",
+  "effective_to": "2025-06-29",
+  "legal_reference": "Letter of priority, superseded by the intercreditor deed",
+  "provenance": "VERIFIED"
+}
+
+HTTP 201
+[Captures]
+letter_id: jsonpath "$.data.id"
+
+# Before the first mortgage was registered only the two open-ended
+# subordinations applied.
+QUERY {{base_url}}/api/v1/priority/priority-arrangement/actions/in_force_on
+Authorization: Bearer {{api_key}}
+{
+  "structure": "{{structure_id}}",
+  "day": "2024-01-01"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 2
+jsonpath "$.data[*].relation" contains "SUBORDINATED"
+
+# On its last day the letter still applies (both ends are inclusive); the
+# deed's pari passu ranking has not started.
+QUERY {{base_url}}/api/v1/priority/priority-arrangement/actions/in_force_on
+Authorization: Bearer {{api_key}}
+{
+  "structure": "{{structure_id}}",
+  "day": "2025-06-29"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 4
+jsonpath "$.data[*].arrangement_id" contains "{{letter_id}}"
+jsonpath "$.data[*].arrangement_id" not contains "{{pari_passu_id}}"
+
+# The next day the deed takes over.
+QUERY {{base_url}}/api/v1/priority/priority-arrangement/actions/in_force_on
+Authorization: Bearer {{api_key}}
+{
+  "structure": "{{structure_id}}",
+  "day": "2025-06-30"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 4
+jsonpath "$.data[*].arrangement_id" contains "{{pari_passu_id}}"
+jsonpath "$.data[*].arrangement_id" not contains "{{letter_id}}"
+jsonpath "$.data[?(@.arrangement_id == '{{property_priority_id}}')].effective_from" nth 0 == "2024-03-02"

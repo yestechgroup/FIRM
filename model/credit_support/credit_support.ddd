@@ -53,6 +53,38 @@ application FirmCreditSupport {
                     where (self.provenance == wanted)
                     sort name
                     page limit 50 max 500;
+
+                /// Guarantees and other credit support of a structure
+                /// expiring on or before a date, soonest first
+                /// (open-ended support never expires).
+                ExpiringSupport[] expiringBy(Uuid structure, date cutoff)
+                    sql "queries/expiring_by.sql";
             }
+
+        /// HTTP QUERY routes over the read models:
+        /// QUERY /api/v1/credit_support/credit-support/actions/<op>.
+        service CreditSupportService {
+            expiringBy => CreditSupportRepository.expiringBy;
+        }
+
+        /// A guarantee or other credit support and when it lapses. `kind`
+        /// is GUARANTEE for a guarantee, else the CreditSupportKind code.
+        dto ExpiringSupport {
+            Uuid supportId;
+            String name;
+            String kind;
+            Uuid providerId;
+            Uuid[0..1] beneficiaryId;
+            /// Always present (the query keeps dated rows only); optional
+            /// because codegraph infers nullability from the column, not
+            /// from the WHERE clause.
+            date[0..1] expiryDate;
+            /// A decimal string: codegraph's checked-SQL wrapper reads
+            /// numeric columns wrongly at the pinned rev, so the query
+            /// returns text.
+            String[0..1] amount;
+            CurrencyCode[0..1] currency;
+            ProvenanceKind provenance;
+        }
     }
 }

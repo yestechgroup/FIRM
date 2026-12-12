@@ -30,6 +30,14 @@ type Amount wraps String {
     format "decimal"
 }
 
+/// The id of a stored record (a UUID), for read models that name records
+/// they do not embed (.ddd DD10 DTOs cannot hold entity references).
+/// The name matters: codegraph's DTO boundary generator maps a datatype by
+/// name, and `Uuid` is the one it binds as `uuid::Uuid`.
+type Uuid wraps String {
+    format "uuid"
+}
+
 /// A raw JSON document (`JSONB` in Postgres, `serde_json::Value` in Rust).
 type Json wraps String {
     format "json"

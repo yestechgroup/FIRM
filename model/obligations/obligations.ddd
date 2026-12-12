@@ -38,6 +38,39 @@ application FirmObligations {
                 where (self.provenance == wanted)
                 sort name
                 page limit 50 max 500;
+
+            /// Obligations of a structure maturing on or before a date,
+            /// soonest first (perpetual instruments never mature).
+            MaturingObligation[] maturingBy(Uuid structure, date cutoff)
+                sql "queries/maturing_by.sql";
+        }
+
+        /// HTTP QUERY routes over the read models:
+        /// QUERY /api/v1/obligations/financial-obligation/actions/<op>.
+        service FinancialObligationService {
+            maturingBy => FinancialObligationRepository.maturingBy;
+        }
+
+        /// An obligation and when, and for how much, it falls due.
+        dto MaturingObligation {
+            Uuid obligationId;
+            String name;
+            InstrumentKind instrumentKind;
+            Uuid obligorId;
+            /// Always present (the query keeps dated rows only); optional
+            /// because codegraph infers nullability from the column, not
+            /// from the WHERE clause.
+            date[0..1] maturityDate;
+            CurrencyCode currency;
+            /// A decimal string: codegraph's checked-SQL wrapper reads
+            /// numeric columns wrongly at the pinned rev, so the query
+            /// returns text.
+            String notionalPrincipal;
+            /// A decimal string: codegraph's checked-SQL wrapper reads
+            /// numeric columns wrongly at the pinned rev, so the query
+            /// returns text.
+            String[0..1] outstandingPrincipal;
+            ProvenanceKind provenance;
         }
 
         entity Holding root repository HoldingRepository {

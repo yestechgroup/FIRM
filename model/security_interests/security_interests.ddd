@@ -3,10 +3,11 @@
 //
 // Security interests are roots of their own aggregates and members of a
 // FinancialStructure through their `structure` reference. Their links to
-// assets and secured obligations are many-to-many references, which the
-// pinned codegraph cannot query (DD9 compares stored scalars only):
-// "security interests over this asset" and "securing this obligation" are
-// resolved by `firm-model` over the loaded structure.
+// assets and secured obligations are many-to-many references, which DD9
+// finders cannot follow (they compare stored scalars only), so "security
+// interests over this asset" and "securing this obligation" are checked SQL
+// read models (DD10, queries/*.sql), exposed by SecurityInterestService as
+// HTTP QUERY routes.
 
 import "security_interests.mox";
 import "../core/core.mox";
@@ -35,6 +36,41 @@ application FirmSecurityInterests {
                     where (self.provenance == wanted)
                     sort name
                     page limit 50 max 500;
+
+                /// Security interests covering an asset, in stated ranking
+                /// order (unranked last).
+                SecuredPosition[] overAsset(Uuid asset)
+                    sql "queries/over_asset.sql";
+
+                /// Security interests securing an obligation, in stated
+                /// ranking order (unranked last).
+                SecuredPosition[] securingObligation(Uuid financialObligation)
+                    sql "queries/securing_obligation.sql";
             }
+
+        /// HTTP QUERY routes over the read models:
+        /// QUERY /api/v1/security_interests/security-interest/actions/<op>.
+        service SecurityInterestService {
+            overAsset => SecurityInterestRepository.overAsset;
+            securingObligation => SecurityInterestRepository.securingObligation;
+        }
+
+        /// One security interest as a read model sees it: who granted it to
+        /// whom, how it ranks, and how far it can be relied on.
+        dto SecuredPosition {
+            Uuid securityInterestId;
+            String name;
+            SecurityKind kind;
+            Uuid grantorId;
+            Uuid securedPartyId;
+            int[0..1] statedRanking;
+            /// A decimal string: codegraph's checked-SQL wrapper reads
+            /// numeric columns wrongly at the pinned rev, so the query
+            /// returns text.
+            String[0..1] maximumSecuredAmount;
+            CurrencyCode[0..1] currency;
+            boolean[0..1] perfected;
+            ProvenanceKind provenance;
+        }
     }
 }

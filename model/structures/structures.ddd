@@ -30,35 +30,53 @@
 //
 // - the generated list endpoints filter on it (`?structure_id=…`), which is
 //   how a whole structure is loaded;
-// - the field-level invariants below are enforced per record by the
-//   generated API (HTTP 409 `INVARIANT_VIOLATION`, naming the class and the
-//   invariant);
+// - the field-level invariants in each design are enforced per record by
+//   CHECK constraints in db/invariants.sql (HTTP 422): codegraph generates
+//   its own invariant checks only for the monolith topology (#338), and
+//   FIRM deploys as Cloudflare Workers (model/deploy/firm.deploy);
 // - the checks that span records — references staying inside one
 //   structure, ownership cycles, contradictory priority arrangements,
 //   date ordering — are structural validation in `firm-model` (#29),
 //   which loads the structure as one unit.
 //
+// # Read models (DD10)
+//
+// Questions that join across aggregates or compare dates are checked SQL
+// read models: an operation declared on a repository with `sql
+// "queries/<name>.sql"`, its PostgreSQL in the domain's queries/ folder,
+// returning a DTO. Codegraph checks each query against the schema it
+// generates, and a service operation delegating to it becomes an HTTP
+// QUERY route (`QUERY /api/v1/<domain>/<entity>/actions/<op>`, or POST
+// with `X-HTTP-Method-Override: QUERY`), run inside the caller's RLS
+// session:
+//
+// - security interests over an asset, and securing an obligation;
+// - asset valuations as of a date (latest per basis);
+// - obligations maturing by a date;
+// - credit support expiring by a date;
+// - priority arrangements in force on a date.
+//
 // # What the pinned codegraph cannot express yet
 //
-// - Typed queries (DD9) compare stored scalars only. A query on a
-//   reference (obligations by obligor, security interests by asset or by
-//   obligation) or on a contained value object (valuations by date) is
-//   refused by name. Single references are served by the generated list
-//   filters (`?obligor_id=…`); the many-to-many ones are resolved by
-//   `firm-model` over the loaded structure.
-// - Typed queries compare a field with a value only when the field is
-//   required: an optional field reads as `Option<…>` and only compares
-//   with null. The queries here use required fields.
-// - Typed queries cannot order dates either (`>=` needs numbers), so
-//   "maturing by", "expiring by" and "in force on" are `firm-model`
-//   filters over the loaded structure (`as_of`, #27).
+// - Typed queries (DD9) compare stored scalars only, and only required
+//   fields; they cannot order dates. Anything else is a DD10 read model.
+// - DD10 parameters cannot be entity references: ids are passed as
+//   `firm.core.Uuid`. DTO datatypes map by name, so the id type is called
+//   `Uuid`. Numeric columns come back as text (decimal strings): the
+//   checked-SQL wrapper reads `numeric` wrongly at the pinned rev.
+// - Nullability is inferred from columns, not WHERE clauses, so a member
+//   the query always fills may still be declared optional.
 // - Invariants (DD5) compare numbers only, and FIRM's amounts and
 //   percentages are exact decimals carried as strings (`firm.core.Amount`,
 //   `firm.core.Percentage`); they cannot order dates or compare across
 //   records either. The invariants here are the ones that can be said:
 //   an amount needs its currency. Non-negative amounts, percentages
-//   within 0–100, effective-from ≤ effective-to and agreement between
-//   records are checked by `firm-model` (#27, #29).
+//   within 0–100 and agreement between records are checked by `firm-model`
+//   (#27, #29).
+// - Date ranges: effective-from ≤ effective-to is not enforced. A
+//   DATERANGE column would carry it, but the `.mox` ingest has no range
+//   type (classifier.toml ranges apply to JSON Schema only), so periods
+//   stay two date columns until codegraph supports ranges for `.mox`.
 
 import "structures.mox";
 import "../core/core.mox";
