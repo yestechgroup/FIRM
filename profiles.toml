@@ -32,7 +32,7 @@ firm-actus = { path = "../crates/firm-actus" }
 
 [profiles.default.features]
 database_target = "postgres"
-persistence_provider = "sea_orm"
+persistence_provider = "cornucopia"
 deployment_topology = "monolith"
 ops_backend = true
 grpc_backend = false
@@ -58,7 +58,7 @@ ux_rules = true
 [profiles.default.api]
 generators = [
     # Entity
-    "ddl", "sea_orm_entity", "codelist", "dto", "repository", "command",
+    "ddl", "cornucopia_queries", "cornucopia_repo", "codelist", "dto", "repository", "command",
     "query", "event", "handler", "workflow_action", "media_route", "test",
     "domain_types_dto", "domain_types_query_service",
     # Domain
@@ -70,7 +70,7 @@ generators = [
     "hurl_contract",
     # Global
     "openapi", "scaffold", "basejump_setup", "pgmq_setup",
-    "platform_schema", "workflow_seed", "hook_registry", "domain_types_scaffold",
+    "platform_schema", "cornucopia_config", "workflow_seed", "hook_registry", "domain_types_scaffold",
     "dto_boundaries",
     "report_views",
     "webhook_dispatch", "webhook_endpoint_api",
