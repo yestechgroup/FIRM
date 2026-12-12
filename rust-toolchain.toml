@@ -1,0 +1,6 @@
+# Follows codegraph's toolchain pin (magick93/codegraph rust-toolchain.toml at
+# the rev pinned in Cargo.toml). Bump both together; see ADR-008 (#59).
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]

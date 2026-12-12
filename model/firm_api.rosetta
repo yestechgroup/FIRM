@@ -1,0 +1,8 @@
+// FIRM analysis endpoints, declared as manual HTTP functions.
+//
+// Only functions go here; entities live in model/*.mox. Each func is bound
+// in domains.toml under [functions."Name"] with
+// implementation = "manual" and exposure = "http", and is implemented in
+// the write-once generated/src/domain/<domain>/functions/manual.rs.
+// See ROADMAP.md and #53 (Run / Compare / Sensitivity).
+namespace firm.api

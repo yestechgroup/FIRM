@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Regenerate from the model, fail on drift, compile-check the generated app.
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The toolchain comes from rust-toolchain.toml (codegraph's pin).
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            generated
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - name: Generate
+        run: just generate
+      - name: Drift check (model and write-once files committed)
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Regenerating changed tracked files or produced new write-once files:"
+            git status --porcelain
+            git diff
+            exit 1
+          fi
+      - name: Validate project (codegraph doctor)
+        run: just doctor
+      - name: Compile-check the generated app
+        run: just check-generated
+
+  # Hand-written crates: format, lint, test.
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --exclude firm-graph --exclude testkit --all-targets -- -D warnings
+      - run: just test
+
+  # Dependency policy: advisories, licences, bans, sources.
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+# The codegraph-ops API suite (`just api`) needs a local Supabase stack
+# ([supabase] in codegraph-ops.toml). It joins CI with #61 (full-stack
+# generation green).

@@ -1,0 +1,72 @@
+# FIRM workspace. Scaffolded by `codegraph init` (#19); the hand-written
+# crates/firm-* sit beside the codegen wrapper and the ops testkit. The
+# generated app (generated/) is its own workspace and is excluded here.
+
+[workspace]
+resolver = "2"
+members = [
+    "firm-graph",
+    "ops/testkit",
+    "crates/firm-model",
+    "crates/firm-engine",
+    "crates/firm-rules",
+    "crates/firm-analytics",
+    "crates/firm-actus",
+    "crates/firm-wasm",
+]
+exclude = ["generated"]
+
+# Shared metadata for the hand-written crates.
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/yestechgroup/FIRM"
+# Follows codegraph's toolchain pin (rust-toolchain.toml).
+rust-version = "1.100"
+
+# Lints for the hand-written crates (opted in with `[lints] workspace = true`;
+# the scaffolded firm-graph and testkit keep codegraph's defaults).
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[workspace.dependencies]
+
+codegraph = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+
+
+codegraph-core = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+
+
+codegraph-grafeo = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+
+
+codegraph-backend = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+
+
+codegraph-type-contracts = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+
+
+codegraph-naming = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+
+
+codegraph-classifier = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+
+
+codegraph-config = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+
+
+codegraph-ext-points = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+
+
+codegraph-workflow = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+
+
+codegraph-ops = { git = "https://github.com/magick93/codegraph.git", rev = "1e399fbcf99129a7ca379e20d65f348728beab24" }
+
+tokio = { version = "1", features = ["full"] }
+clap = { version = "4", features = ["derive"] }

@@ -1,0 +1,25 @@
+# Domain configuration for FIRM (scaffolded by `codegraph init`).
+#
+# Model sources: model/*.mox (entities), model/firm_api.rosetta (analysis
+# endpoints as manual HTTP functions), cli.ifml (CLI commands). Edit them,
+# then run `just generate`. Never edit generated/ except the write-once
+# files that .gitignore keeps (functions/manual.rs, functions/provide.rs).
+#
+# Mox is author-declarative: entity vs value object follows from the model
+# (a class only targeted by `contains` is a value object; `refers` wins).
+
+[defaults]
+app_name = "firm"
+operations = ["create", "read", "update", "delete", "list"]
+
+# One bounded context for v0.1: an organisation's financial structure and
+# the analyses run over it.
+[domains.structure]
+label = "Financial structure"
+schema_dir = "structure"
+postgres_schema = "structure"
+
+# Every `firm.*` package (firm.entities, firm.obligations, ..., firm.api)
+# belongs to the structure domain.
+[namespaces.firm]
+domain = "structure"

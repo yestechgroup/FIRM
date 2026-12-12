@@ -1,0 +1,142 @@
+# cargo-deny policy (https://embarkstudios.github.io/cargo-deny/).
+# CI runs `cargo deny check` (advisories, licenses, bans, sources) over the
+# FIRM workspace: the hand-written crates plus the codegen wrapper and the
+# ops testkit, which pull in codegraph and pherolang.
+
+[graph]
+all-features = false
+
+[advisories]
+version = 2
+yanked = "deny"
+# Every advisory fails unless listed here with a justification.
+ignore = []
+
+[licenses]
+version = 2
+# Permissive licences only, so every dependency can ship inside an MIT
+# project with no obligations beyond keeping its notice.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "ISC",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+    "CC0-1.0",
+    # webpki-roots / webpki-root-certs (Mozilla CA bundle), used by the generated app.
+    "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.9
+
+# Copyleft crates that reach the workspace only through the codegen
+# toolchain (codegraph / pherolang: the language-server and verification
+# layers). They are part of the `firm-graph` build tool and are not linked
+# into anything FIRM ships. A cargo-deny run over the generated app
+# (generated/Cargo.toml) found none of them there; giving the generated app
+# its own dependency policy is follow-up work on #61.
+exceptions = [
+    { crate = "auto-lsp", allow = ["GPL-3.0"] },
+    { crate = "auto-lsp-codegen", allow = ["GPL-3.0"] },
+    { crate = "auto-lsp-core", allow = ["GPL-3.0"] },
+    { crate = "auto-lsp-default", allow = ["GPL-3.0"] },
+    { crate = "auto-lsp-server", allow = ["GPL-3.0"] },
+    { crate = "creusot-std", allow = ["LGPL-2.1-or-later"] },
+    { crate = "creusot-std-proc", allow = ["LGPL-2.1-or-later"] },
+]
+
+
+# codegraph is MIT (its README) but its crates declare no `license` field.
+# Remove these once upstream adds the metadata.
+[[licenses.clarify]]
+crate = "codegraph"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-backend"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-classifier"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-config"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-core"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-ext-points"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-generate"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-grafeo"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-naming"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-targets"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-type-contracts"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-workflow"
+expression = "MIT"
+license-files = []
+
+[[licenses.clarify]]
+crate = "codegraph-ops"
+expression = "MIT"
+license-files = []
+
+[licenses.private]
+# Workspace crates are publish = false.
+ignore = true
+
+[bans]
+# Duplicate versions come from the codegraph/pherolang trees we don't
+# control: report, don't fail.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# The model toolchain: codegraph and the pherolang family it pins.
+allow-git = [
+    "https://github.com/magick93/codegraph.git",
+    "https://github.com/yestechgroup/pherolang.git",
+    "https://github.com/yestechgroup/restingstate.git",
+    "https://github.com/yestechgroup/dsntk-rs.git",
+]

@@ -1,0 +1,17 @@
+[package]
+name = "firm-wasm"
+description = "WebAssembly bindings to the engine for instant re-runs in the explorer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+
+[lints]
+workspace = true
