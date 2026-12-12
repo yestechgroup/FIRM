@@ -140,6 +140,7 @@ Authorization: Bearer {{api_key}}
   "joint_and_several": false,
   "governing_law": "NZ",
   "effective_date": "2025-04-01",
+  "expiry_date": "2030-03-31",
   "provenance": "VERIFIED"
 }
 
@@ -195,8 +196,8 @@ HTTP 200
 [Asserts]
 jsonpath "$.data.guarantor_id" == "{{parent_id}}"
 jsonpath "$.data.covered_obligations" count == 2
-jsonpath "$.data.covered_obligations" includes "{{loan_id}}"
-jsonpath "$.data.covered_obligations" includes "{{lease_id}}"
+jsonpath "$.data.covered_obligations" contains "{{loan_id}}"
+jsonpath "$.data.covered_obligations" contains "{{lease_id}}"
 jsonpath "$.data.direction" == "DOWNSTREAM"
 jsonpath "$.data.liability" == "PAYMENT"
 jsonpath "$.data.cap" toFloat == 3500000
@@ -222,3 +223,38 @@ Authorization: Bearer {{api_key}}
 HTTP 200
 [Asserts]
 jsonpath "$.data" count == 1
+
+# --- Read model: expiring by a date (DD10, queries/expiring_by.sql) ------------
+
+# By the end of 2030 the letter of credit (March 2027) and then the parent
+# guarantee (March 2030) lapse; the comfort letter is open-ended.
+QUERY {{base_url}}/api/v1/credit_support/credit-support/actions/expiring_by
+Authorization: Bearer {{api_key}}
+{
+  "structure": "{{structure_id}}",
+  "cutoff": "2030-12-31"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 2
+jsonpath "$.data[0].support_id" == "{{lc_id}}"
+jsonpath "$.data[0].kind" == "STANDBY_LETTER_OF_CREDIT"
+jsonpath "$.data[0].beneficiary_id" == "{{landlord_id}}"
+jsonpath "$.data[1].support_id" == "{{guarantee_id}}"
+jsonpath "$.data[1].kind" == "GUARANTEE"
+jsonpath "$.data[1].provider_id" == "{{parent_id}}"
+jsonpath "$.data[1].amount" toFloat == 3500000
+
+# The expiry date itself is included.
+QUERY {{base_url}}/api/v1/credit_support/credit-support/actions/expiring_by
+Authorization: Bearer {{api_key}}
+{
+  "structure": "{{structure_id}}",
+  "cutoff": "2027-03-31"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 1
+jsonpath "$.data[0].support_id" == "{{lc_id}}"

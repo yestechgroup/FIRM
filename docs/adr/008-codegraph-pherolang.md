@@ -91,6 +91,12 @@ The same table is in `ROADMAP.md` and the epic (#4).
 Full stack on Postgres with SeaORM, a monolith topology, the ops backend,
 the entity UI and the CLI. gRPC, Workers and AT Protocol are off.
 
+*Superseded in part:* FIRM now generates the Workers topology (one
+Cloudflare Worker per domain plus a gateway, wired by
+`model/deploy/firm.deploy`) with the cornucopia persistence provider, which
+`.ddd` checked SQL read models (DD10) require. The rest of this decision
+stands.
+
 ## Consequences
 
 - Adding a class to the model gives it storage, API, UI and CLI with no

@@ -36,7 +36,7 @@ has_ui = true
 has_admin_cli = true
 has_grpc = false
 database_target = "postgres"
-persistence_provider = "sea_orm"
+persistence_provider = "cornucopia"
 
 [smoke]
 entity = "structures/financial-structure"

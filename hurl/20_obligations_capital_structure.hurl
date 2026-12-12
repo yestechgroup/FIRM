@@ -447,3 +447,49 @@ Authorization: Bearer {{api_key}}
 HTTP 200
 [Asserts]
 jsonpath "$.data" count == 2
+
+# --- Read model: maturing by a date (DD10, queries/maturing_by.sql) ------------
+
+# By mid-2031 the senior loan and the notes fall due, soonest first; the
+# mezzanine facility (July 2031), the loan notes (2032) and the shares
+# (no maturity) do not.
+QUERY {{base_url}}/api/v1/obligations/financial-obligation/actions/maturing_by
+Authorization: Bearer {{api_key}}
+{
+  "structure": "{{structure_id}}",
+  "cutoff": "2031-06-30"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 2
+jsonpath "$.data[0].obligation_id" == "{{loan_id}}"
+jsonpath "$.data[0].maturity_date" == "2030-07-01"
+jsonpath "$.data[1].obligation_id" == "{{notes_id}}"
+jsonpath "$.data[1].instrument_kind" == "BOND"
+
+# Nothing matures before the senior loan.
+QUERY {{base_url}}/api/v1/obligations/financial-obligation/actions/maturing_by
+Authorization: Bearer {{api_key}}
+{
+  "structure": "{{structure_id}}",
+  "cutoff": "2030-06-30"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 0
+
+# The route is QUERY; POST with the method override works for clients that
+# cannot send it.
+POST {{base_url}}/api/v1/obligations/financial-obligation/actions/maturing_by
+Authorization: Bearer {{api_key}}
+X-HTTP-Method-Override: QUERY
+{
+  "structure": "{{structure_id}}",
+  "cutoff": "2040-01-01"
+}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 4

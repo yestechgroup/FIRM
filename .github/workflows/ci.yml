@@ -9,21 +9,50 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Regenerate from the model, fail on drift, compile-check the generated app.
+  # Regenerate from the model, fail on drift, migrate a Supabase Postgres,
+  # compile-check the generated Cloudflare Workers (native and wasm32), then
+  # run the hurl API contract tests through the gateway (#61).
   generate:
     runs-on: ubuntu-latest
+    services:
+      # The cornucopia-queries build script prepares every generated query
+      # against a migrated schema, and the API tests run against it.
+      postgres:
+        image: public.ecr.aws/supabase/postgres:17.6.1.132
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -h localhost"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      HURL_VERSION: "7.1.0"
     steps:
       - uses: actions/checkout@v4
-      # The toolchain comes from rust-toolchain.toml (codegraph's pin).
+      # The toolchain (and its wasm32 target) comes from rust-toolchain.toml
+      # (codegraph's pin).
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            .
-            generated
       - uses: taiki-e/install-action@v2
         with:
           tool: just
+      # hurl's .deb and binary need libxml2.so.2, which the runner's Ubuntu
+      # no longer ships; run the official image behind a `hurl` shim
+      # (host network for the gateway, the workspace mounted at its path).
+      - name: Install hurl
+        run: |
+          docker pull "ghcr.io/orange-opensource/hurl:${HURL_VERSION}"
+          sudo tee /usr/local/bin/hurl >/dev/null <<EOF
+          #!/usr/bin/env bash
+          exec docker run --rm --network host -v "\$PWD:\$PWD" -w "\$PWD" \\
+            "ghcr.io/orange-opensource/hurl:${HURL_VERSION}" "\$@"
+          EOF
+          sudo chmod +x /usr/local/bin/hurl
+          hurl --version
       - name: Generate
         run: just generate
       - name: Drift check (model and write-once files committed)
@@ -36,8 +65,15 @@ jobs:
           fi
       - name: Validate project (codegraph doctor)
         run: just doctor
-      - name: Compile-check the generated app
+      - name: Migrate
+        run: just migrate
+      - name: Compile-check the generated Workers (native and wasm32)
         run: just check-generated
+      - name: API contract tests through the gateway
+        run: just api
+      - name: Worker and gateway logs
+        if: failure()
+        run: tail -n 50 target/workers-api/*.log || true
 
   # Hand-written crates: format, lint, test.
   rust:
@@ -70,6 +106,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: EmbarkStudios/cargo-deny-action@v2
 
-# The codegraph-ops API suite (`just api`) needs a local Supabase stack
-# ([supabase] in codegraph-ops.toml). It joins CI with #61 (full-stack
-# generation green).
+# The codegraph-ops harness suites (`just testkit ...`, `just e2e`) need the
+# local Supabase CLI stack ([supabase] in codegraph-ops.toml) and stay out
+# of CI; `just api` covers the API contract on plain Supabase Postgres.

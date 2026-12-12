@@ -69,10 +69,12 @@ portfolio optimisation.
 ## Architecture at a glance
 
 ```
- model/<domain>/*.mox, *.ddd ──(firm-graph = codegraph wrapper)──► generated/
+ model/<domain>/*.mox, *.ddd, queries/*.sql,
+ model/deploy/firm.deploy ──(firm-graph = codegraph wrapper)──────► generated/
    (source of truth, Pherolang)                                       ├─ domain-types crate (serde, Decimal, garde)
-                                                                      ├─ Postgres migrations, SeaORM, repositories
-                                                                      ├─ axum REST API (CRUD) + OpenAPI
+                                                                      ├─ Postgres migrations, cornucopia queries, repositories
+                                                                      ├─ Cloudflare Workers per domain + gateway:
+                                                                      │  axum REST API (CRUD, QUERY read models) + OpenAPI
                                                                       ├─ SvelteKit CRUD UI, CLI, Playwright, seed
                                                                       └─ ops testkit
                                                                                  │ domain types

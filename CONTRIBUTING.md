@@ -34,7 +34,7 @@ The `crates/firm-*` crates follow the same conventions as
 ## Before you push
 
 ```sh
-just generate && just check-generated
+just generate && just migrate && just check-generated && just api
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 just test

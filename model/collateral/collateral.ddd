@@ -38,6 +38,33 @@ application FirmCollateral {
                     where (self.provenance == wanted)
                     sort name
                     page limit 50 max 500;
+
+                /// Each asset of a structure with its latest valuation on
+                /// each basis on or before a date (assets never valued by
+                /// then are left out).
+                AssetValuationAsOf[] valuationsAsOf(Uuid structure, date asOf)
+                    sql "queries/valuations_as_of.sql";
             }
+
+        /// HTTP QUERY routes over the read models:
+        /// QUERY /api/v1/collateral/asset/actions/<op>.
+        service AssetService {
+            valuationsAsOf => AssetRepository.valuationsAsOf;
+        }
+
+        /// An asset and the valuation on one basis that stood on a date.
+        dto AssetValuationAsOf {
+            Uuid assetId;
+            String assetName;
+            AssetClass assetClass;
+            date valuationDate;
+            /// A decimal string: codegraph's checked-SQL wrapper reads
+            /// numeric columns wrongly at the pinned rev, so the query
+            /// returns text.
+            String amount;
+            CurrencyCode currency;
+            ValuationBasis basis;
+            ProvenanceKind provenance;
+        }
     }
 }

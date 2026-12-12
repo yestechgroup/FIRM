@@ -32,12 +32,16 @@ firm-actus = { path = "../crates/firm-actus" }
 
 [profiles.default.features]
 database_target = "postgres"
-persistence_provider = "sea_orm"
-deployment_topology = "monolith"
+persistence_provider = "cornucopia"
+# Workers topology: one Cloudflare Worker per domain plus a gateway, wired
+# by model/deploy/firm.deploy. Requires the cornucopia provider (SeaORM does
+# not compile to wasm32), which is also what .ddd `sql` read models (DD10)
+# need.
+deployment_topology = "workers"
 ops_backend = true
 grpc_backend = false
 ifml_backend = false
-# Required by the `rules` generator (design invariants, #60).
+# Rosetta backend (model/firm_api.rosetta analysis functions).
 rosetta_backend = true
 # Entity remote-functions data plane (issue #574 S2): the entity CRUD
 # surface runs server-side (colocated data.remote.ts per route) — the
@@ -58,19 +62,19 @@ ux_rules = true
 [profiles.default.api]
 generators = [
     # Entity
-    "ddl", "sea_orm_entity", "codelist", "dto", "repository", "command",
+    "ddl", "cornucopia_queries", "cornucopia_repo", "sea_orm_entity", "codelist", "dto", "repository", "command",
     "query", "event", "handler", "workflow_action", "media_route", "test",
     "domain_types_dto", "domain_types_query_service",
     # Domain
     "router", "links", "errors", "mox_ops",
-    # Design invariants (.ddd DD5, #60): predicate fns and their handler
-    # call sites, answering 409 INVARIANT_VIOLATION on create/update.
-    "rules",
+    # No "rules": the design-invariant plane (.ddd DD5) is monolith-only in
+    # codegraph (#338). The invariants are CHECK constraints in
+    # db/invariants.sql instead.
     # hurl API contract tests (issue #463) — run by the ops api suite
     "hurl_contract",
     # Global
-    "openapi", "scaffold", "basejump_setup", "pgmq_setup",
-    "platform_schema", "workflow_seed", "hook_registry", "domain_types_scaffold",
+    "openapi", "worker_scaffold", "basejump_setup", "pgmq_setup",
+    "platform_schema", "cornucopia_config", "workflow_seed", "hook_registry", "domain_types_scaffold",
     "dto_boundaries",
     "report_views",
     "webhook_dispatch", "webhook_endpoint_api",

@@ -45,16 +45,27 @@ endpoint implementations live.
 Prerequisites:
 - the Rust toolchain from `rust-toolchain.toml`
 - [`just`](https://github.com/casey/just)
-- Postgres and `psql`, plus `hurl` (for the api suite)
+- a Supabase Postgres (`public.ecr.aws/supabase/postgres:17.6.1.132`) and
+  `psql`, plus `hurl` (for the api suite)
 - for e2e: Docker with the Supabase CLI, pnpm and Playwright
 
+FIRM deploys as Cloudflare Workers: one Worker per domain plus a gateway,
+over Postgres through Hyperdrive (`model/deploy/firm.deploy`). The
+generated Workers compile against a migrated database, because the
+cornucopia query crate checks every query against it.
+
 ```sh
-just generate          # model -> generated/
-just check-generated   # compile-check the generated app
+docker run -d --name firm-pg -p 5432:5432 -e POSTGRES_PASSWORD=postgres \
+  public.ecr.aws/supabase/postgres:17.6.1.132
+just generate          # model -> generated/ (generated/workers/<domain>/)
+just migrate           # generated migrations + db/*.sql -> DATABASE_URL
+just check-generated   # compile-check the Workers, native and wasm32
 just test              # hand-written crates
 just doctor            # validate the codegraph project configuration
-just api               # API suite: migrate, CRUD smoke, hurl, RLS (needs Postgres)
+just api               # boot the Workers and gateway natively, hurl through it
 ```
+
+`DATABASE_URL` defaults to `postgres://postgres:postgres@localhost:5432/postgres`.
 
 ## Contributing
 
