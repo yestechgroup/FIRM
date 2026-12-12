@@ -142,7 +142,7 @@ class Valuation {
     /// Where the figure comes from (#3 §6): a third-party valuation, a
     /// figure attested by accountants, a verified figure, or a model
     /// assumption.
-    firm.core.ProvenanceKind [0..1] provenance
+    firm.core.ProvenanceKind provenance
 
     /// Adjustments made since the valuation date.
     contains ValuationAdjustment [0..*] adjustments
@@ -163,6 +163,10 @@ class Valuation {
 /// Deletion: at the pinned codegraph revision `owner` is
 /// `ON DELETE RESTRICT`. The generated API soft-deletes.
 class Asset {
+    /// The financial structure (analysis workspace) this record belongs
+    /// to (#60).
+    refers firm.structures.FinancialStructure [1] structure
+
     /// Name of the asset (for example "Head office, 12 Quay Street").
     String name {
         minLength 1
@@ -204,6 +208,18 @@ class Asset {
     int [0..1] timeToRealiseMonths {
         minimum 0
     }
+
+    /// How far the facts above can be relied on (#3 §6, #28).
+    firm.core.ProvenanceKind provenance
+
+    /// The document, register or report they come from.
+    String [0..1] provenanceSource
+
+    /// Who attested them, if attested.
+    String [0..1] attestedBy
+
+    /// When they were verified, attested or valued.
+    date [0..1] provenanceDate
 
     /// Free-text description.
     String [0..1] description

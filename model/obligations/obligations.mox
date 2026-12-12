@@ -167,6 +167,10 @@ class InstrumentIdentifier {
 /// and `holderRepresentative` is `SET NULL`. The generated API
 /// soft-deletes.
 class FinancialObligation {
+    /// The financial structure (analysis workspace) this record belongs
+    /// to (#60).
+    refers firm.structures.FinancialStructure [1] structure
+
     /// Name of the instrument, as the documents call it (for example
     /// "Senior secured term loan B" or "6.25% notes due 2031").
     String name {
@@ -244,6 +248,18 @@ class FinancialObligation {
     /// them. When present they must agree with the columns above.
     firm.core.Json [0..1] actusTerms
 
+    /// How far the facts above can be relied on (#3 §6, #28).
+    firm.core.ProvenanceKind provenance
+
+    /// The document, register or report they come from.
+    String [0..1] provenanceSource
+
+    /// Who attested them, if attested.
+    String [0..1] attestedBy
+
+    /// When they were verified, attested or valued.
+    date [0..1] provenanceDate
+
     /// Free-text description.
     String [0..1] description
 }
@@ -261,12 +277,15 @@ class FinancialObligation {
 /// When holdings change over time is not modelled here; effective dating
 /// comes with #22 and #27.
 ///
-/// Deletion: codegraph at the pinned revision gives the first reference by
-/// field name (`financialObligation`) `ON DELETE CASCADE` and `holder`
-/// `RESTRICT`, so a hard delete of an obligation removes its holdings and a
-/// holder with holdings cannot be hard-deleted. The generated API
-/// soft-deletes.
+/// Deletion: with every class designed as an aggregate root (#60), both
+/// references are `ON DELETE RESTRICT` at the pinned codegraph revision:
+/// an obligation or a holder with holdings cannot be hard-deleted. The
+/// generated API soft-deletes.
 class Holding {
+    /// The financial structure (analysis workspace) this record belongs
+    /// to (#60).
+    refers firm.structures.FinancialStructure [1] structure
+
     /// The obligation held. (`obligation` is a reserved word in .mox.)
     refers FinancialObligation [1] financialObligation
 
@@ -282,4 +301,16 @@ class Holding {
 
     /// Share of the obligation held, as a percentage (0 to 100).
     firm.core.Percentage [0..1] percentageHeld
+
+    /// How far the facts above can be relied on (#3 §6, #28).
+    firm.core.ProvenanceKind provenance
+
+    /// The document, register or report they come from.
+    String [0..1] provenanceSource
+
+    /// Who attested them, if attested.
+    String [0..1] attestedBy
+
+    /// When they were verified, attested or valued.
+    date [0..1] provenanceDate
 }

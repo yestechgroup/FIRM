@@ -7,11 +7,26 @@
 #
 # All names and identifiers are fictional.
 
+# --- Financial structure (the analysis workspace, #60) ----------------------------
+
+POST {{base_url}}/api/v1/structures/financial-structure
+Authorization: Bearer {{api_key}}
+{
+  "name": "Collateral and valuations example (#23)",
+  "provenance": "ASSUMPTION"
+}
+
+HTTP 201
+[Captures]
+structure_id: jsonpath "$.data.id"
+
 # --- Owner ---------------------------------------------------------------------
 
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Tasman Logistics Ltd",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -29,6 +44,8 @@ owner_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/collateral/asset
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Warehouse, 40 Quay Road",
   "asset_class": "REAL_PROPERTY",
   "owner_id": "{{owner_id}}",
@@ -74,6 +91,8 @@ property_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/collateral/asset
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Trade receivables",
   "asset_class": "RECEIVABLES",
   "owner_id": "{{owner_id}}",

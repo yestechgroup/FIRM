@@ -63,6 +63,34 @@ All notable changes to FIRM are recorded here. The format follows
 - `ProvenanceKind` (verified, attested, valuation, assumption) in
   `firm.core`, the first piece of #28, used on valuations, security
   interests, guarantees and credit support.
+- Financial structures (#60), domain `structures`: `FinancialStructure`,
+  one analysis workspace, is the root of the aggregate. Every stored record
+  of every other domain belongs to one structure through a required
+  `structure` reference, and the generated list endpoints filter on it.
+- Priority arrangements, subordination and intercreditor agreements (#26),
+  domain `priority`: `PriorityArrangement` (senior and junior obligation;
+  ranks ahead, ranks equally or subordinated; legal basis; context of
+  debtor, asset pool, jurisdiction, agreement and effective dates;
+  conditions and legal reference) and `IntercreditorAgreement`. Round-trip
+  of "pari passu generally, Bank A first over the property, mezzanine
+  subordinated" (#1 §2.A) in `hurl/60_priority_arrangements.hurl`.
+- `firm-model::priority` (#26): resolution of arrangements into ranking
+  classes for one distribution (most specific applicable arrangement wins;
+  equal-ranking classes; longest-path layering), with contradictory and
+  circular arrangements reported, never guessed; unit and property tests.
+- Provenance on every record (#28): a required `provenance` with optional
+  `provenanceSource`, `attestedBy` and `provenanceDate` on every stored
+  class (and a required provenance on valuations). A record without it is
+  refused with HTTP 422. `firm-model::provenance` adds the provenance
+  types, the per-result `ProvenanceSummary` (which inputs are
+  assumptions) and the missing-provenance check.
+- The application design in Pherolang `.ddd` (#60), one file per domain
+  (`model/<domain>/<domain>.ddd`): every class an aggregate root with its
+  repository, typed queries (DD9) by provenance and by kind or basis,
+  design invariants (DD5) enforced by the generated API as HTTP 409
+  `INVARIANT_VIOLATION`, and an application error vocabulary (DD7). The
+  design rationale, and what the pinned codegraph cannot express yet, is
+  in `model/structures/structures.ddd`.
 - ADR-004 (waterfall representation and execution, #15), ADR-007
   (verification strategy and invariant catalogue INV-001 to INV-013, #18)
   and ADR-008 (codegraph and Pherolang, #59).
@@ -72,5 +100,11 @@ All notable changes to FIRM are recorded here. The format follows
   #1 §4 waterfall, Kani proofs of the integer core, and a `kani` CI job.
 
 ### Changed
+- Every hurl example creates its own financial structure and carries
+  provenance on every record. The smoke entity is now
+  `structures/financial-structure`.
+- The generation profile enables the `rules` generator (and the
+  `rosetta_backend` feature it requires) so that design invariants are
+  enforced.
 - codegraph bumped from `1e399fb` to `36b1239` (shadcn-svelte template
   update; the project templates and toolchain are unchanged).

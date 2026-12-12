@@ -1,0 +1,69 @@
+/// FIRM — financial structures (package `firm.structures`).
+///
+/// A financial structure is one analysis workspace: the legal entities,
+/// obligations, assets, security interests, credit support and priority
+/// arrangements of one issuer or group, as an analyst has assembled them
+/// for one analysis (#3 §4.1, §7). It is the root of the
+/// `FinancialStructure` aggregate (design in `structures.ddd`, #60).
+///
+/// Every stored record of the other domains belongs to exactly one
+/// structure through a required `structure` reference. The same real-world
+/// party (a bank, say) appears as a separate `LegalEntity` record in each
+/// structure that involves it, so that each analysis can be edited, stated
+/// at its own date and attributed to its own sources without changing any
+/// other.
+///
+/// The members live in other domains, and `.mox` allows `contains` only
+/// within a package, so membership is by `refers` from each member to its
+/// structure, never by containment. The generated list endpoints filter on
+/// that reference (`?structure_id=...`), which is how a whole structure is
+/// loaded; `firm-model` validates it as one unit (#29) and builds the
+/// engine graph from it (#62).
+///
+/// This package is the `structures` domain (Postgres schema `structures`,
+/// API prefix `/api/v1/structures`); see domains.toml.
+package firm.structures
+
+/// One analysis workspace: the financial structure of one issuer or group,
+/// as assembled for one analysis.
+///
+/// Deletion: every member's `structure` reference is
+/// `ON DELETE RESTRICT`, so a structure with members cannot be
+/// hard-deleted. The generated API soft-deletes.
+class FinancialStructure {
+    /// Name of the analysis (for example "Kauri Manufacturing, proposed
+    /// $2m bond, December 2026").
+    String name {
+        minLength 1
+    }
+
+    /// The issuer or group analysed, in words. The parties themselves are
+    /// `LegalEntity` records of the structure.
+    String [0..1] subject
+
+    /// The date the structure is stated at: the default `as_of` date of an
+    /// analysis.
+    date [0..1] analysisDate
+
+    /// ISO 4217 currency results are reported in.
+    firm.iso.CurrencyCode [0..1] reportingCurrency
+
+    /// ISO 3166-1 country of the main proceedings: it selects the default
+    /// jurisdiction rules (#38).
+    firm.iso.CountryCode [0..1] jurisdiction
+
+    /// How far the facts above can be relied on (#3 §6).
+    firm.core.ProvenanceKind provenance
+
+    /// The document, register or report they come from.
+    String [0..1] provenanceSource
+
+    /// Who attested them, if attested.
+    String [0..1] attestedBy
+
+    /// When they were verified, attested or valued.
+    date [0..1] provenanceDate
+
+    /// Purpose and scope of the analysis, in words.
+    String [0..1] description
+}

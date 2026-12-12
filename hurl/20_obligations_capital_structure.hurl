@@ -18,12 +18,28 @@
 # All names and identifiers are fictional. The LEI has valid ISO 7064
 # MOD 97-10 check digits and the ISIN a valid ISO 6166 check digit.
 
+# --- Financial structure (the analysis workspace, #60) ----------------------------
+
+POST {{base_url}}/api/v1/structures/financial-structure
+Authorization: Bearer {{api_key}}
+{
+  "name": "Capital structure example (#21)",
+  "provenance": "ASSUMPTION"
+}
+
+HTTP 201
+[Captures]
+structure_id: jsonpath "$.data.id"
+
 # --- Parties ---------------------------------------------------------------
 
 # The obligor.
+
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Harbour Foods Ltd",
   "entity_type": "registeredEntity",
   "entity_category": "GENERAL",
@@ -44,6 +60,8 @@ obligor_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Harbour Group Holdings Ltd",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -59,6 +77,8 @@ parent_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Meridian Bank plc",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -74,6 +94,8 @@ bank_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Sterling Trustees Ltd",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -89,6 +111,8 @@ trustee_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Kestrel Pension Scheme",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -103,6 +127,8 @@ kestrel_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Larch Asset Management LLP",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -118,6 +144,8 @@ larch_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Ashgrove Capital Partners LP",
   "entity_type": "registeredEntity",
   "legal_jurisdiction": {
@@ -136,6 +164,8 @@ ashgrove_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/financial-obligation
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Senior secured term loan",
   "instrument_kind": "LOAN",
   "obligor_id": "{{obligor_id}}",
@@ -181,6 +211,8 @@ loan_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/financial-obligation
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "6.25% senior unsecured notes due 2031",
   "instrument_kind": "BOND",
   "obligor_id": "{{obligor_id}}",
@@ -207,6 +239,8 @@ notes_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/financial-obligation
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Shareholder loan notes",
   "instrument_kind": "SUBORDINATED_DEBT",
   "obligor_id": "{{obligor_id}}",
@@ -226,6 +260,8 @@ sub_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/financial-obligation
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Mezzanine facility",
   "instrument_kind": "MEZZANINE",
   "obligor_id": "{{obligor_id}}",
@@ -245,6 +281,8 @@ mezz_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/financial-obligation
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "name": "Ordinary shares of $1",
   "instrument_kind": "ORDINARY_EQUITY",
   "obligor_id": "{{obligor_id}}",
@@ -264,6 +302,8 @@ equity_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/holding
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "financial_obligation_id": "{{loan_id}}",
   "holder_id": "{{bank_id}}",
   "principal_held": "5000000.00",
@@ -276,6 +316,8 @@ HTTP 201
 POST {{base_url}}/api/v1/obligations/holding
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "financial_obligation_id": "{{notes_id}}",
   "holder_id": "{{kestrel_id}}",
   "principal_held": "1800000.00",
@@ -290,6 +332,8 @@ kestrel_holding_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/obligations/holding
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "financial_obligation_id": "{{notes_id}}",
   "holder_id": "{{larch_id}}",
   "principal_held": "1200000.00",
@@ -302,6 +346,8 @@ HTTP 201
 POST {{base_url}}/api/v1/obligations/holding
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "financial_obligation_id": "{{sub_id}}",
   "holder_id": "{{parent_id}}",
   "principal_held": "2000000.00",
@@ -313,6 +359,8 @@ HTTP 201
 POST {{base_url}}/api/v1/obligations/holding
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "financial_obligation_id": "{{mezz_id}}",
   "holder_id": "{{ashgrove_id}}",
   "principal_held": "1000000.00",
@@ -324,6 +372,8 @@ HTTP 201
 POST {{base_url}}/api/v1/obligations/holding
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "financial_obligation_id": "{{equity_id}}",
   "holder_id": "{{parent_id}}",
   "quantity_held": "4000000",

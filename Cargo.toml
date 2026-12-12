@@ -76,6 +76,7 @@ codegraph-ops = { git = "https://github.com/magick93/codegraph.git", rev = "36b1
 rust_decimal = "1"
 rust_decimal_macros = "1"
 thiserror = "2"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 proptest = "1"
 
 tokio = { version = "1", features = ["full"] }

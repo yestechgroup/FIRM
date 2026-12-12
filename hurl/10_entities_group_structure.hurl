@@ -13,11 +13,26 @@
 # Atlas Holdings reports no direct or ultimate parent: its shareholders are
 # dispersed (GLEIF reporting exception NO_KNOWN_PERSON).
 
+# --- Financial structure (the analysis workspace, #60) ----------------------------
+
+POST {{base_url}}/api/v1/structures/financial-structure
+Authorization: Bearer {{api_key}}
+{
+  "name": "Group structure example (#20)",
+  "provenance": "ASSUMPTION"
+}
+
+HTTP 201
+[Captures]
+structure_id: jsonpath "$.data.id"
+
 # --- Entities ---------------------------------------------------------------
 
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Atlas Holdings plc",
   "legal_name_language": "en",
   "entity_type": "registeredEntity",
@@ -96,6 +111,8 @@ holdco_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Atlas Operations Ltd",
   "entity_type": "registeredEntity",
   "entity_category": "GENERAL",
@@ -114,6 +131,8 @@ opco_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Atlas Energy B.V.",
   "legal_name_language": "nl",
   "entity_type": "registeredEntity",
@@ -144,6 +163,8 @@ energy_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "legal_name": "Northwind Infrastructure Fund SCSp",
   "entity_type": "registeredEntity",
   "entity_category": "FUND",
@@ -163,6 +184,8 @@ fund_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/ownership-or-control
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "subject_id": "{{opco_id}}",
   "interested_party_id": "{{holdco_id}}",
   "interests": [
@@ -195,6 +218,8 @@ opco_rel_id: jsonpath "$.data.id"
 POST {{base_url}}/api/v1/entities/ownership-or-control
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "subject_id": "{{energy_id}}",
   "interested_party_id": "{{holdco_id}}",
   "interests": [
@@ -216,6 +241,8 @@ HTTP 201
 POST {{base_url}}/api/v1/entities/ownership-or-control
 Authorization: Bearer {{api_key}}
 {
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
   "subject_id": "{{energy_id}}",
   "interested_party_id": "{{fund_id}}",
   "interests": [

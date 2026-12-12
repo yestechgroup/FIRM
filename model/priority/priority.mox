@@ -1,0 +1,221 @@
+/// FIRM — priority arrangements, subordination and intercreditor
+/// agreements (package `firm.priority`).
+///
+/// Seniority is not a property of a loan (#1 §2.A, §3). It is a
+/// relationship between two claims, and it holds in a context: a debtor's
+/// estate, a pool of assets, a jurisdiction, a period, an agreement. Two
+/// creditors can rank pari passu generally while one of them is prioritised
+/// over the proceeds of one asset; a junior lender can subordinate its claim
+/// to one senior lender and not to the rest of the estate. Each such fact is
+/// one `PriorityArrangement`.
+///
+/// Arrangements come from several legal sources (`PriorityBasis`): statute
+/// (preferential creditors), the ranking of security interests (registration
+/// and perfection order), contracts (subordination deeds and intercreditor
+/// agreements), court orders, and structural subordination between the
+/// estates of a group. An `IntercreditorAgreement` groups the arrangements
+/// it creates and names its parties.
+///
+/// `firm-model` (`priority::resolve`) turns the arrangements into ordered
+/// ranking classes for one distribution: the most specific applicable
+/// arrangement decides each pair of claims, and contradictory or circular
+/// arrangements are reported, never guessed.
+///
+/// What is NOT here, by design:
+///
+/// - The ranking that statute imposes by default (preferential creditors,
+///   the prescribed part, the order of unsecured and subordinated claims).
+///   Those come from the jurisdiction rules in `firm-rules` (#38) and are
+///   overridden or refined by the arrangements here.
+/// - The stated ranking in a security document (`statedRanking` on
+///   `firm.security_interests.SecurityInterest`). An arrangement with basis
+///   `SECURITY` records the ranking FIRM applies, which may differ from it.
+///
+/// This package is the `priority` domain (Postgres schema `priority`, API
+/// prefix `/api/v1/priority`); see domains.toml.
+package firm.priority
+
+// ---------------------------------------------------------------------------
+// Codelists
+// ---------------------------------------------------------------------------
+
+/// How the senior claim of an arrangement relates to the junior one.
+enum PriorityRelation {
+    /// The senior claim is paid in full before the junior claim receives
+    /// anything (a first-ranking against a second-ranking mortgage).
+    RANKS_AHEAD as "Ranks ahead" = 0
+    /// The two claims share rateably (pari passu). Senior and junior are
+    /// interchangeable.
+    RANKS_EQUAL as "Ranks equally (pari passu)" = 1
+    /// The junior claim is contractually subordinated to the senior one.
+    /// It orders the two claims like `RANKS_AHEAD`, but binds only the
+    /// parties to the subordination: the engine applies it by turnover,
+    /// not by moving the junior claim behind every other creditor.
+    SUBORDINATED as "Subordinated" = 2
+}
+
+/// The legal source of an arrangement.
+enum PriorityBasis {
+    /// Imposed by statute (preferential claims, statutory charges).
+    STATUTE as "Statute" = 0
+    /// The ranking between security interests over the same assets
+    /// (registration, perfection or creation order, or a priority deed).
+    SECURITY as "Security ranking" = 1
+    /// A subordination deed or another bilateral contract.
+    CONTRACT as "Contract" = 2
+    /// An intercreditor agreement among several creditors.
+    INTERCREDITOR as "Intercreditor agreement" = 3
+    /// An order of a court in the proceedings.
+    COURT_ORDER as "Court order" = 4
+    /// Structural subordination: creditors of a holding company rank
+    /// behind the creditors of its subsidiaries for the subsidiaries'
+    /// assets.
+    STRUCTURAL as "Structural" = 5
+    /// Any other basis.
+    OTHER as "Other" = 6
+}
+
+// ---------------------------------------------------------------------------
+// Entities
+// ---------------------------------------------------------------------------
+
+/// An intercreditor agreement: an agreement among creditors (and usually
+/// the debtor) that sets how their claims rank and how enforcement is
+/// coordinated. The arrangements it creates refer to it through
+/// `PriorityArrangement.agreement`.
+///
+/// Deletion: at the pinned codegraph revision the required references
+/// are `ON DELETE RESTRICT`. The generated API soft-deletes.
+class IntercreditorAgreement {
+    /// The financial structure (analysis workspace) the agreement belongs
+    /// to.
+    refers firm.structures.FinancialStructure [1] structure
+
+    /// Name of the agreement, as the documents call it (for example
+    /// "Intercreditor deed, senior and mezzanine facilities").
+    String name {
+        minLength 1
+    }
+
+    /// The parties: creditors, the debtor and any guarantors.
+    refers firm.entities.LegalEntity [0..*] parties
+
+    /// The security trustee or intercreditor agent, if there is one.
+    refers firm.entities.LegalEntity [0..1] securityAgent
+
+    /// ISO 3166-1 country whose law governs the agreement.
+    firm.iso.CountryCode [0..1] governingLaw
+
+    /// Date of the agreement.
+    date [0..1] agreementDate
+
+    /// Date the agreement takes effect.
+    date [0..1] effectiveFrom
+
+    /// Date the agreement ends; open-ended if absent.
+    date [0..1] effectiveTo
+
+    /// Standstill and enforcement restrictions on the junior creditors, in
+    /// words (for example "120-day standstill after an enforcement
+    /// notice").
+    String [0..1] enforcementRestrictions
+
+    /// How far the facts above can be relied on (#3 §6).
+    firm.core.ProvenanceKind provenance
+
+    /// The document, register or report they come from.
+    String [0..1] provenanceSource
+
+    /// Who attested them, if attested.
+    String [0..1] attestedBy
+
+    /// When they were verified, attested or valued.
+    date [0..1] provenanceDate
+
+    /// Free-text description.
+    String [0..1] description
+}
+
+/// One priority arrangement: how a senior claim ranks against a junior
+/// claim, in a context.
+///
+/// The claims are identified by the obligations they arise from. The
+/// context fields narrow where the arrangement applies; each one left
+/// unset matches every distribution:
+///
+/// - `debtor`: the estate the ranking applies in (a guarantee claim against
+///   a parent ranks in the parent's estate, not the borrower's);
+/// - `assetPool`: the assets whose proceeds it applies to. Empty means
+///   every distribution from the debtor's estate, including the general
+///   unsecured distribution;
+/// - `jurisdiction`, `effectiveFrom`, `effectiveTo`: where and when;
+/// - `agreement`: the intercreditor agreement it comes from, if any.
+///
+/// When several arrangements relate the same two claims in a distribution,
+/// the most specific applies: one over a named asset pool beats one
+/// without, then one naming the debtor beats one without, then one naming
+/// the jurisdiction. Equally specific arrangements that disagree are a
+/// validation error.
+///
+/// Deletion: at the pinned codegraph revision the required references
+/// (structure, senior, junior) are `ON DELETE RESTRICT`. The generated API
+/// soft-deletes.
+class PriorityArrangement {
+    /// The financial structure (analysis workspace) the arrangement
+    /// belongs to.
+    refers firm.structures.FinancialStructure [1] structure
+
+    /// The senior claim's obligation.
+    refers firm.obligations.FinancialObligation [1] senior
+
+    /// The junior claim's obligation.
+    refers firm.obligations.FinancialObligation [1] junior
+
+    /// How the senior claim relates to the junior one.
+    PriorityRelation relation
+
+    /// The legal source of the arrangement.
+    PriorityBasis basis
+
+    /// The debtor whose estate the ranking applies in.
+    refers firm.entities.LegalEntity [0..1] debtor
+
+    /// The assets whose proceeds the ranking applies to; empty for every
+    /// distribution from the debtor's estate.
+    refers firm.collateral.Asset [0..*] assetPool
+
+    /// ISO 3166-1 country of the proceedings the ranking applies in.
+    firm.iso.CountryCode [0..1] jurisdiction
+
+    /// The intercreditor agreement the arrangement comes from.
+    refers IntercreditorAgreement [0..1] agreement
+
+    /// First day the arrangement applies.
+    date [0..1] effectiveFrom
+
+    /// Last day the arrangement applies; open-ended if absent.
+    date [0..1] effectiveTo
+
+    /// Conditions on the arrangement, in words (for example "only while
+    /// no senior event of default is continuing").
+    String [0..1] conditions
+
+    /// The clause, section or authority it rests on (for example
+    /// "Intercreditor deed cl. 4.1" or "Companies Act 1993 sch. 7").
+    String [0..1] legalReference
+
+    /// How far the facts above can be relied on (#3 §6).
+    firm.core.ProvenanceKind provenance
+
+    /// The document, register or report they come from.
+    String [0..1] provenanceSource
+
+    /// Who attested them, if attested.
+    String [0..1] attestedBy
+
+    /// When they were verified, attested or valued.
+    date [0..1] provenanceDate
+
+    /// Free-text description.
+    String [0..1] description
+}

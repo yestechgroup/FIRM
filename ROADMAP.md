@@ -124,8 +124,11 @@ Principles (#3 §8):
      `model/obligations/` financial obligations, capital instruments and
      their holdings, `model/collateral/` assets and valuations,
      `model/security_interests/` security interests, and
-     `model/credit_support/` guarantees and credit support; further
-     domains (priority, ...) get their own folders. Domain names must not
+     `model/credit_support/` guarantees and credit support,
+     `model/priority/` priority arrangements and intercreditor agreements,
+     and `model/structures/` the financial structures (analysis
+     workspaces) every other record belongs to; further domains get their
+     own folders. Domain names must not
      clash with modules codegraph generates for itself (`common`,
      `security`; ADR-008).
      - `<domain>.mox`: classes, enums, relationships. A package is one file,

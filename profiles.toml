@@ -37,6 +37,8 @@ deployment_topology = "monolith"
 ops_backend = true
 grpc_backend = false
 ifml_backend = false
+# Required by the `rules` generator (design invariants, #60).
+rosetta_backend = true
 # Entity remote-functions data plane (issue #574 S2): the entity CRUD
 # surface runs server-side (colocated data.remote.ts per route) — the
 # browser stores and the public API key client plane retire.
@@ -61,6 +63,9 @@ generators = [
     "domain_types_dto", "domain_types_query_service",
     # Domain
     "router", "links", "errors", "mox_ops",
+    # Design invariants (.ddd DD5, #60): predicate fns and their handler
+    # call sites, answering 409 INVARIANT_VIOLATION on create/update.
+    "rules",
     # hurl API contract tests (issue #463) — run by the ops api suite
     "hurl_contract",
     # Global

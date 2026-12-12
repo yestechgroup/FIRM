@@ -30,6 +30,13 @@ label = "Core"
 schema_dir = "core"
 postgres_schema = "core"
 
+# Financial structures: the analysis workspaces every other record belongs
+# to (the FinancialStructure aggregate root, #60).
+[domains.structures]
+label = "Financial structures"
+schema_dir = "structures"
+postgres_schema = "structures"
+
 # Legal entities and the ownership-or-control relationships between them.
 [domains.entities]
 label = "Legal entities and group structure"
@@ -62,11 +69,20 @@ label = "Guarantees and credit support"
 schema_dir = "credit_support"
 postgres_schema = "credit_support"
 
+# Priority arrangements, subordination and intercreditor agreements.
+[domains.priority]
+label = "Priority arrangements"
+schema_dir = "priority"
+postgres_schema = "priority"
+
 [namespaces."firm.core"]
 domain = "core"
 
 [namespaces."firm.iso"]
 domain = "core"
+
+[namespaces."firm.structures"]
+domain = "structures"
 
 [namespaces."firm.entities"]
 domain = "entities"
@@ -82,6 +98,9 @@ domain = "security_interests"
 
 [namespaces."firm.credit_support"]
 domain = "credit_support"
+
+[namespaces."firm.priority"]
+domain = "priority"
 
 # Analysis endpoints (model/firm_api.rosetta). No functions yet; the domain
 # they belong to is decided with #53 / #55.

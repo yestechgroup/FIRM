@@ -1,0 +1,43 @@
+// FIRM — design of the `collateral` domain (issue #60; see
+// model/structures/structures.ddd for the aggregate design).
+//
+// Assets and their valuations. An asset is the root of its own aggregate
+// and a member of a FinancialStructure through its `structure` reference;
+// its valuations and their adjustments are contained value objects.
+
+import "collateral.mox";
+import "../core/core.mox";
+import "../core/iso.mox";
+import "../structures/structures.mox";
+import "../entities/entities.mox";
+import "../obligations/obligations.mox";
+import "../security_interests/security_interests.mox";
+import "../credit_support/credit_support.mox";
+import "../priority/priority.mox";
+
+application FirmCollateral {
+    base firm.collateral
+
+    module collateral {
+        entity Asset root
+            invariant realisationCost == null || realisationCurrency != null;
+            repository AssetRepository {
+                findById;
+                findAll;
+                save;
+                delete;
+
+                /// Assets of one class.
+                Asset[] ofClass(AssetClass wanted)
+                    where (self.assetClass == wanted)
+                    sort name
+                    page limit 50 max 500;
+
+                /// Assets whose facts have a given provenance (#28).
+                Asset[] withProvenance(ProvenanceKind wanted)
+                    where (self.provenance == wanted)
+                    sort name
+                    page limit 50 max 500;
+            }
+    }
+}

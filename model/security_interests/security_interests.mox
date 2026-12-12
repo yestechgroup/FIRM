@@ -104,6 +104,10 @@ enum Enforceability {
 /// `ON DELETE RESTRICT`; the junction rows to assets and obligations are
 /// removed with the security interest. The generated API soft-deletes.
 class SecurityInterest {
+    /// The financial structure (analysis workspace) this record belongs
+    /// to (#60).
+    refers firm.structures.FinancialStructure [1] structure
+
     /// Name of the security, as the documents call it (for example "First
     /// mortgage over 12 Quay Street").
     String name {
@@ -177,8 +181,17 @@ class SecurityInterest {
     /// under an intercreditor agreement, a need for court approval).
     String [0..1] enforcementRestrictions
 
-    /// Where the facts above come from (#3 §6).
-    firm.core.ProvenanceKind [0..1] provenance
+    /// How far the facts above can be relied on (#3 §6, #28).
+    firm.core.ProvenanceKind provenance
+
+    /// The document, register or report they come from.
+    String [0..1] provenanceSource
+
+    /// Who attested them, if attested.
+    String [0..1] attestedBy
+
+    /// When they were verified, attested or valued.
+    date [0..1] provenanceDate
 
     /// Free-text description.
     String [0..1] description

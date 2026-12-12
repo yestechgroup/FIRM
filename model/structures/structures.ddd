@@ -1,0 +1,95 @@
+// FIRM — application design: the `structures` domain and the
+// FinancialStructure aggregate. Pherolang `.ddd`, issue #60.
+//
+// The design turns the `.mox` classes into an application: aggregates,
+// repositories, typed queries, invariants and errors. This file is the
+// design of the `structures` domain and the record of the aggregate
+// design as a whole. Each other domain has its own design file next to its
+// `.mox` (`model/<domain>/<domain>.ddd`), compiled as its own application
+// (`just generate` passes them all): the pinned codegraph compiles each
+// `.ddd` file on its own and does not merge imported fragments (DD8).
+//
+// # The FinancialStructure aggregate
+//
+// A `FinancialStructure` is one analysis workspace (one issuer or group,
+// assembled for one analysis). It is the consistency boundary of the
+// model: every stored record of every other domain belongs to exactly one
+// structure, through its required `structure` reference.
+//
+// The members live in other domains, and two language rules decide how
+// they reach the root:
+//
+// - `.mox` allows `contains` only within a package, so membership cannot
+//   be containment. It is a `refers` from each member to its structure.
+// - `aggregate <Root>` must name a root in the same module, and an
+//   aggregate member has no repository of its own (so no CRUD API).
+//
+// So each domain's classes are designed as roots of their own small
+// aggregates (each keeps its repository, CRUD API and UI), and the
+// FinancialStructure boundary is carried by the `structure` reference:
+//
+// - the generated list endpoints filter on it (`?structure_id=…`), which is
+//   how a whole structure is loaded;
+// - the field-level invariants below are enforced per record by the
+//   generated API (HTTP 409 `INVARIANT_VIOLATION`, naming the class and the
+//   invariant);
+// - the checks that span records — references staying inside one
+//   structure, ownership cycles, contradictory priority arrangements,
+//   date ordering — are structural validation in `firm-model` (#29),
+//   which loads the structure as one unit.
+//
+// # What the pinned codegraph cannot express yet
+//
+// - Typed queries (DD9) compare stored scalars only. A query on a
+//   reference (obligations by obligor, security interests by asset or by
+//   obligation) or on a contained value object (valuations by date) is
+//   refused by name. Single references are served by the generated list
+//   filters (`?obligor_id=…`); the many-to-many ones are resolved by
+//   `firm-model` over the loaded structure.
+// - Typed queries compare a field with a value only when the field is
+//   required: an optional field reads as `Option<…>` and only compares
+//   with null. The queries here use required fields.
+// - Typed queries cannot order dates either (`>=` needs numbers), so
+//   "maturing by", "expiring by" and "in force on" are `firm-model`
+//   filters over the loaded structure (`as_of`, #27).
+// - Invariants (DD5) compare numbers only, and FIRM's amounts and
+//   percentages are exact decimals carried as strings (`firm.core.Amount`,
+//   `firm.core.Percentage`); they cannot order dates or compare across
+//   records either. The invariants here are the ones that can be said:
+//   an amount needs its currency. Non-negative amounts, percentages
+//   within 0–100, effective-from ≤ effective-to and agreement between
+//   records are checked by `firm-model` (#27, #29).
+
+import "structures.mox";
+import "../core/core.mox";
+import "../core/iso.mox";
+import "../entities/entities.mox";
+import "../obligations/obligations.mox";
+import "../collateral/collateral.mox";
+import "../security_interests/security_interests.mox";
+import "../credit_support/credit_support.mox";
+import "../priority/priority.mox";
+
+application Firm {
+    base firm.structures
+
+    /// A record refers to a record of another financial structure.
+    error StructureMismatch(String record, String structure);
+    /// A record has no provenance (#28).
+    error MissingProvenance(String record);
+    /// Priority arrangements that cannot all hold for a distribution: a
+    /// contradiction between equally specific arrangements, or a cycle
+    /// (#26).
+    error ConflictingPriority(String arrangements);
+
+    module structures {
+        /// One analysis workspace: the root of the FinancialStructure
+        /// aggregate.
+        entity FinancialStructure root repository FinancialStructureRepository {
+            findById;
+            findAll;
+            save;
+            delete;
+        }
+    }
+}

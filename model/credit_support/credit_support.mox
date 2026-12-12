@@ -83,6 +83,10 @@ enum CreditSupportKind {
 /// `ON DELETE RESTRICT`; the junction rows to obligations are removed with
 /// the guarantee. The generated API soft-deletes.
 class Guarantee {
+    /// The financial structure (analysis workspace) this record belongs
+    /// to (#60).
+    refers firm.structures.FinancialStructure [1] structure
+
     /// Name of the guarantee, as the documents call it (for example
     /// "Parent guarantee of the senior facility").
     String name {
@@ -129,8 +133,17 @@ class Guarantee {
     /// Date the guarantee expires; open-ended if absent.
     date [0..1] expiryDate
 
-    /// Where the facts above come from (#3 §6).
-    firm.core.ProvenanceKind [0..1] provenance
+    /// How far the facts above can be relied on (#3 §6, #28).
+    firm.core.ProvenanceKind provenance
+
+    /// The document, register or report they come from.
+    String [0..1] provenanceSource
+
+    /// Who attested them, if attested.
+    String [0..1] attestedBy
+
+    /// When they were verified, attested or valued.
+    date [0..1] provenanceDate
 
     /// Free-text description.
     String [0..1] description
@@ -144,6 +157,10 @@ class Guarantee {
 /// `ON DELETE RESTRICT`; the junction rows to obligations are removed with
 /// the credit support. The generated API soft-deletes.
 class CreditSupport {
+    /// The financial structure (analysis workspace) this record belongs
+    /// to (#60).
+    refers firm.structures.FinancialStructure [1] structure
+
     /// Name of the credit support (for example "Standby LC No. 4471").
     String name {
         minLength 1
@@ -179,8 +196,17 @@ class CreditSupport {
     /// Date it expires; open-ended if absent.
     date [0..1] expiryDate
 
-    /// Where the facts above come from (#3 §6).
-    firm.core.ProvenanceKind [0..1] provenance
+    /// How far the facts above can be relied on (#3 §6, #28).
+    firm.core.ProvenanceKind provenance
+
+    /// The document, register or report they come from.
+    String [0..1] provenanceSource
+
+    /// Who attested them, if attested.
+    String [0..1] attestedBy
+
+    /// When they were verified, attested or valued.
+    date [0..1] provenanceDate
 
     /// Free-text description.
     String [0..1] description
