@@ -1,7 +1,8 @@
 # Domain configuration for FIRM (scaffolded by `codegraph init`).
 #
-# Model sources: model/*.mox (entities), model/firm_api.rosetta (analysis
-# endpoints as manual HTTP functions), cli.ifml (CLI commands). Edit them,
+# Model sources: model/<domain>/*.mox (one folder per domain),
+# model/firm_api.rosetta (analysis endpoints as manual HTTP functions),
+# cli.ifml (CLI commands). Edit them,
 # then run `just generate`. Never edit generated/ except the write-once
 # files that .gitignore keeps (functions/manual.rs, functions/provide.rs).
 #
@@ -16,14 +17,33 @@ operations = ["create", "read", "update", "delete", "list"]
 # `Address` the same generated name.
 type_suffix = ""
 
-# One bounded context for v0.1: an organisation's financial structure and
-# the analyses run over it.
-[domains.structure]
-label = "Financial structure"
-schema_dir = "structure"
-postgres_schema = "structure"
+# One domain per folder under model/ (model/<domain>/<domain>.mox), each
+# with its own Postgres schema, API prefix and UI section. Cross-domain
+# links are `refers`; `contains` stays within a package.
 
-# Every `firm.*` package (firm.entities, firm.obligations, ..., firm.api)
-# belongs to the structure domain.
-[namespaces.firm]
-domain = "structure"
+# Shared datatypes (firm.core) and the ISO 3166-1 codelist (firm.iso).
+# Not called `common`: codegraph keeps every codelist table in a Postgres
+# schema of that name, and a domain sharing it collides with them.
+[domains.core]
+label = "Core"
+schema_dir = "core"
+postgres_schema = "core"
+
+# Legal entities and the ownership-or-control relationships between them.
+[domains.entities]
+label = "Legal entities and group structure"
+schema_dir = "entities"
+postgres_schema = "entities"
+
+[namespaces."firm.core"]
+domain = "core"
+
+[namespaces."firm.iso"]
+domain = "core"
+
+[namespaces."firm.entities"]
+domain = "entities"
+
+# Analysis endpoints (model/firm_api.rosetta). No functions yet; the domain
+# they belong to is decided with #53 / #55.
+[namespaces."firm.api"]

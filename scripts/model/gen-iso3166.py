@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate model/iso3166.mox: the ISO 3166-1 country codelist.
+"""Generate model/core/iso3166.mox: the ISO 3166-1 country codelist.
 
 Source: the Debian/Ubuntu `iso-codes` package (Debian's copy of the ISO
 3166-1 list), read from /usr/share/iso-codes/json/iso_3166-1.json by default.
@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 DEFAULT_SOURCE = "/usr/share/iso-codes/json/iso_3166-1.json"
-OUTPUT = Path(__file__).resolve().parents[2] / "model" / "iso3166.mox"
+OUTPUT = Path(__file__).resolve().parents[2] / "model" / "core" / "iso3166.mox"
 
 
 def iso_codes_version() -> str:

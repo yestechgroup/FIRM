@@ -7,10 +7,10 @@ is overwritten by `just generate`. Never edit it by hand. Instead:
 
 | You want to change… | Edit… |
 |---|---|
-| An entity, field, enum or relationship | `model/*.mox` |
-| An aggregate, repository, typed query or invariant | `design/firm.ddd` (from #60) |
+| An entity, field, enum or relationship | `model/<domain>/<domain>.mox` |
+| An aggregate, repository, typed query or invariant | `model/<domain>/<domain>.ddd` (from #60) |
 | An analysis endpoint's signature | `model/firm_api.rosetta`, plus its binding in `domains.toml` |
-| An analysis endpoint's behaviour | `generated/src/domain/structure/functions/manual.rs` (write-once, versioned), keeping it thin and calling into `crates/firm-*` |
+| An analysis endpoint's behaviour | `generated/src/domain/<domain>/functions/manual.rs` (write-once, versioned), keeping it thin and calling into `crates/firm-*` |
 | A CLI command | `cli.ifml` |
 | Financial logic | `crates/firm-*` |
 | Which generators run | `profiles.toml` |

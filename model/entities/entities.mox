@@ -27,6 +27,9 @@
 /// Codelist codes keep the spelling of their standard: camelCase for BODS,
 /// UPPER_SNAKE for GLEIF. GLEIF's `NULL` value ("not applicable") is the
 /// field being absent.
+///
+/// This package is the `entities` domain (Postgres schema `entities`, API
+/// prefix `/api/v1/entities`); see domains.toml.
 package firm.entities
 
 // ---------------------------------------------------------------------------
@@ -174,7 +177,7 @@ class Source {
     String [0..1] url
 
     /// When the data was retrieved from the source.
-    firm.reference.Timestamp [0..1] retrievedAt
+    firm.core.Timestamp [0..1] retrievedAt
 
     /// Who asserted the fact, if not the source itself.
     String [0..1] assertedBy
@@ -370,14 +373,14 @@ class EntityName {
 /// The state of the entity's LEI (GLEIF LEI-CDF `Registration`).
 class LeiRegistration {
     /// When the LEI was first issued.
-    firm.reference.Timestamp initialRegistrationDate
+    firm.core.Timestamp initialRegistrationDate
 
     /// When the LEI record last changed.
-    firm.reference.Timestamp lastUpdateDate
+    firm.core.Timestamp lastUpdateDate
 
     /// When the LEI must next be renewed. A lapsed LEI is a data-quality
     /// signal in its own right.
-    firm.reference.Timestamp nextRenewalDate
+    firm.core.Timestamp nextRenewalDate
 
     /// Registration status.
     LeiRegistrationStatus registrationStatus
@@ -651,19 +654,19 @@ enum AccountingStandard {
 /// gives bands ("more than 25% but not more than 50%").
 class Share {
     /// The exact share.
-    firm.reference.Percentage [0..1] exact
+    firm.core.Percentage [0..1] exact
 
     /// Inclusive lower bound.
-    firm.reference.Percentage [0..1] minimum
+    firm.core.Percentage [0..1] minimum
 
     /// Inclusive upper bound.
-    firm.reference.Percentage [0..1] maximum
+    firm.core.Percentage [0..1] maximum
 
     /// Exclusive lower bound.
-    firm.reference.Percentage [0..1] exclusiveMinimum
+    firm.core.Percentage [0..1] exclusiveMinimum
 
     /// Exclusive upper bound.
-    firm.reference.Percentage [0..1] exclusiveMaximum
+    firm.core.Percentage [0..1] exclusiveMaximum
 }
 
 /// One interest the interested party holds in the subject (BODS

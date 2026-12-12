@@ -1,4 +1,4 @@
-/// FIRM — shared datatypes (package `firm.reference`).
+/// FIRM — core domain: shared datatypes (package `firm.core`).
 ///
 /// Scalar types that several FIRM packages use as attribute types. Value
 /// objects (addresses, jurisdictions, identifiers, sources) cannot live
@@ -6,9 +6,9 @@
 /// one file, so each value object sits in the package of the classes that
 /// own it.
 ///
-/// Every `firm.*` package maps to the `structure` domain through
-/// `[namespaces.firm]` in domains.toml.
-package firm.reference
+/// This package and `firm.iso` (the country codelist) form the `core`
+/// domain; see domains.toml.
+package firm.core
 
 /// An instant, as an RFC 3339 date-time (`TIMESTAMPTZ` in Postgres).
 type Timestamp wraps String {

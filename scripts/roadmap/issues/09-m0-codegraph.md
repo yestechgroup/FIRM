@@ -13,7 +13,7 @@ We want to model FIRM's entities in Pherolang and generate as much of the boiler
 ## Scope
 
 - Generated vs hand-written boundary: CRUD/persistence/API/UI/CLI boilerplate generated; engine, rules, analytics, ACTUS adapter and explorer visualisations hand-written
-- Model sources: entities in `model/*.mox`, design in `design/firm.ddd`, analysis endpoints as `func`s in `model/firm_api.rosetta` (functions only), CLI commands in `cli.ifml`
+- Model sources: one folder per codegraph domain under `model/` (`model/<domain>/<domain>.mox` entities, `<domain>.ddd` design), analysis endpoints as `func`s in `model/firm_api.rosetta` (functions only), CLI commands in `cli.ifml`
 - Custom endpoints: **manual HTTP functions** (`domains.toml` `[functions."Run"] implementation = "manual"`, `exposure = "http"`) — route `POST /api/v1/{domain}/{fn}`, OpenAPI, inherited auth/RLS, typed `ManualImpls` trait, write-once `functions/manual.rs` + `provide.rs`. Inputs/outputs are primitives, codelists or entities, so run results are modelled as entities
 - Fallback only for what cannot be modelled (streaming, uploads): `custom_routes = true` + write-once `handwritten_routes.rs`
 - Hand-written `firm-*` crates reach the generated app through `[profiles.default.meta] extra_dependencies`

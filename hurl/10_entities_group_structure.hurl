@@ -15,7 +15,7 @@
 
 # --- Entities ---------------------------------------------------------------
 
-POST {{base_url}}/api/v1/structure/legal-entity
+POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
   "legal_name": "Atlas Holdings plc",
@@ -93,7 +93,7 @@ HTTP 201
 [Captures]
 holdco_id: jsonpath "$.data.id"
 
-POST {{base_url}}/api/v1/structure/legal-entity
+POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
   "legal_name": "Atlas Operations Ltd",
@@ -111,7 +111,7 @@ HTTP 201
 [Captures]
 opco_id: jsonpath "$.data.id"
 
-POST {{base_url}}/api/v1/structure/legal-entity
+POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
   "legal_name": "Atlas Energy B.V.",
@@ -141,7 +141,7 @@ HTTP 201
 [Captures]
 energy_id: jsonpath "$.data.id"
 
-POST {{base_url}}/api/v1/structure/legal-entity
+POST {{base_url}}/api/v1/entities/legal-entity
 Authorization: Bearer {{api_key}}
 {
   "legal_name": "Northwind Infrastructure Fund SCSp",
@@ -160,7 +160,7 @@ fund_id: jsonpath "$.data.id"
 # --- Ownership or control ---------------------------------------------------
 
 # 100%, direct, and the GLEIF accounting-consolidation parent.
-POST {{base_url}}/api/v1/structure/ownership-or-control
+POST {{base_url}}/api/v1/entities/ownership-or-control
 Authorization: Bearer {{api_key}}
 {
   "subject_id": "{{opco_id}}",
@@ -192,7 +192,7 @@ HTTP 201
 opco_rel_id: jsonpath "$.data.id"
 
 # 60%, consolidated.
-POST {{base_url}}/api/v1/structure/ownership-or-control
+POST {{base_url}}/api/v1/entities/ownership-or-control
 Authorization: Bearer {{api_key}}
 {
   "subject_id": "{{energy_id}}",
@@ -213,7 +213,7 @@ Authorization: Bearer {{api_key}}
 HTTP 201
 
 # A minority stake known only as a register band, self-declared.
-POST {{base_url}}/api/v1/structure/ownership-or-control
+POST {{base_url}}/api/v1/entities/ownership-or-control
 Authorization: Bearer {{api_key}}
 {
   "subject_id": "{{energy_id}}",
@@ -235,7 +235,7 @@ HTTP 201
 
 # The parent round-trips with its jurisdiction, LEI record, addresses,
 # identifiers, reporting exceptions and listing.
-GET {{base_url}}/api/v1/structure/legal-entity/{{holdco_id}}
+GET {{base_url}}/api/v1/entities/legal-entity/{{holdco_id}}
 Authorization: Bearer {{api_key}}
 
 HTTP 200
@@ -254,7 +254,7 @@ jsonpath "$.data.source.source_type" == "officialRegister"
 
 # A relationship round-trips with both ends, its interests and shares, and
 # its consolidation data.
-GET {{base_url}}/api/v1/structure/ownership-or-control/{{opco_rel_id}}
+GET {{base_url}}/api/v1/entities/ownership-or-control/{{opco_rel_id}}
 Authorization: Bearer {{api_key}}
 
 HTTP 200
@@ -268,7 +268,7 @@ jsonpath "$.data.accounting_standard" == "IFRS"
 jsonpath "$.data.periods[0].period_type" == "ACCOUNTING_PERIOD"
 
 # The parent controls two subsidiaries.
-GET {{base_url}}/api/v1/structure/ownership-or-control?filter[interested_party_id]={{holdco_id}}
+GET {{base_url}}/api/v1/entities/ownership-or-control?filter[interested_party_id]={{holdco_id}}
 Authorization: Bearer {{api_key}}
 
 HTTP 200
@@ -276,7 +276,7 @@ HTTP 200
 jsonpath "$.data" count == 2
 
 # Atlas Energy has two shareholders: one exact, one a band.
-GET {{base_url}}/api/v1/structure/ownership-or-control?filter[subject_id]={{energy_id}}
+GET {{base_url}}/api/v1/entities/ownership-or-control?filter[subject_id]={{energy_id}}
 Authorization: Bearer {{api_key}}
 
 HTTP 200
