@@ -302,6 +302,15 @@ class Holding {
     /// Share of the obligation held, as a percentage (0 to 100).
     firm.core.Percentage [0..1] percentageHeld
 
+    /// First day the holder held it (by issue, drawdown or assignment);
+    /// held from the start if absent (#27).
+    date [0..1] effectiveFrom
+
+    /// Last day the holder held it (it was repaid, sold or assigned on);
+    /// still held if absent. A claim assigned on a date is two holdings:
+    /// the assignor's ending the day before, the assignee's starting on it.
+    date [0..1] effectiveTo
+
     /// How far the facts above can be relied on (#3 §6, #28).
     firm.core.ProvenanceKind provenance
 

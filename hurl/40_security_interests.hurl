@@ -325,13 +325,64 @@ jsonpath "$.data.secured_obligations" contains "{{loan_a_id}}"
 jsonpath "$.data.secured_obligations" contains "{{overdraft_a_id}}"
 jsonpath "$.data.maximum_secured_amount" toFloat == 400000
 
-# The company has granted four security interests.
+# --- Discharged security and date order (#27) ----------------------------------
+
+# Bank A's earlier debenture, discharged when the facilities were
+# refinanced: it secures nothing from its discharge date.
+POST {{base_url}}/api/v1/security_interests/security-interest
+Authorization: Bearer {{api_key}}
+{
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
+  "provenance_source": "PPSR discharge notice",
+  "name": "Debenture of 2019 (discharged)",
+  "kind": "FIXED_CHARGE",
+  "grantor_id": "{{company_id}}",
+  "secured_party_id": "{{bank_a_id}}",
+  "assets": [],
+  "secured_obligations": [],
+  "creation_date": "2019-05-01",
+  "discharge_date": "2024-02-29"
+}
+
+HTTP 201
+[Captures]
+discharged_id: jsonpath "$.data.id"
+
+GET {{base_url}}/api/v1/security_interests/security-interest/{{discharged_id}}
+Authorization: Bearer {{api_key}}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data.discharge_date" == "2024-02-29"
+
+# A security cannot be discharged before it was created (db/date_order.sql).
+POST {{base_url}}/api/v1/security_interests/security-interest
+Authorization: Bearer {{api_key}}
+{
+  "structure_id": "{{structure_id}}",
+  "provenance": "ASSUMPTION",
+  "name": "Discharged before created",
+  "kind": "FIXED_CHARGE",
+  "grantor_id": "{{company_id}}",
+  "secured_party_id": "{{bank_a_id}}",
+  "assets": [],
+  "secured_obligations": [],
+  "creation_date": "2024-03-01",
+  "discharge_date": "2024-02-29"
+}
+
+HTTP 422
+[Asserts]
+jsonpath "$.error.message" contains "security_interest_created_before_discharged"
+
+# The company has granted five security interests, one since discharged.
 GET {{base_url}}/api/v1/security_interests/security-interest?filter[grantor_id]={{company_id}}
 Authorization: Bearer {{api_key}}
 
 HTTP 200
 [Asserts]
-jsonpath "$.data" count == 4
+jsonpath "$.data" count == 5
 
 # --- Read models: by asset and by obligation (DD10, queries/*.sql) -------------
 
