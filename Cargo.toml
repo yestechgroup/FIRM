@@ -39,37 +39,37 @@ all = { level = "warn", priority = -1 }
 
 [workspace.dependencies]
 
-codegraph = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+codegraph = { git = "https://github.com/magick93/codegraph.git", rev = "1498c8813da51a89f01508645fbcc37d6512e0ea" }
 
 
-codegraph-core = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+codegraph-core = { git = "https://github.com/magick93/codegraph.git", rev = "1498c8813da51a89f01508645fbcc37d6512e0ea" }
 
 
-codegraph-grafeo = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+codegraph-grafeo = { git = "https://github.com/magick93/codegraph.git", rev = "1498c8813da51a89f01508645fbcc37d6512e0ea" }
 
 
-codegraph-backend = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+codegraph-backend = { git = "https://github.com/magick93/codegraph.git", rev = "1498c8813da51a89f01508645fbcc37d6512e0ea" }
 
 
-codegraph-type-contracts = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+codegraph-type-contracts = { git = "https://github.com/magick93/codegraph.git", rev = "1498c8813da51a89f01508645fbcc37d6512e0ea" }
 
 
-codegraph-naming = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+codegraph-naming = { git = "https://github.com/magick93/codegraph.git", rev = "1498c8813da51a89f01508645fbcc37d6512e0ea" }
 
 
-codegraph-classifier = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+codegraph-classifier = { git = "https://github.com/magick93/codegraph.git", rev = "1498c8813da51a89f01508645fbcc37d6512e0ea" }
 
 
-codegraph-config = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+codegraph-config = { git = "https://github.com/magick93/codegraph.git", rev = "1498c8813da51a89f01508645fbcc37d6512e0ea" }
 
 
-codegraph-ext-points = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+codegraph-ext-points = { git = "https://github.com/magick93/codegraph.git", rev = "1498c8813da51a89f01508645fbcc37d6512e0ea" }
 
 
-codegraph-workflow = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+codegraph-workflow = { git = "https://github.com/magick93/codegraph.git", rev = "1498c8813da51a89f01508645fbcc37d6512e0ea" }
 
 
-codegraph-ops = { git = "https://github.com/magick93/codegraph.git", rev = "36b1239ae6be8955e00ff16f6a5997dcafcb923b" }
+codegraph-ops = { git = "https://github.com/magick93/codegraph.git", rev = "1498c8813da51a89f01508645fbcc37d6512e0ea" }
 
 # Hand-written crates (CONTRIBUTING.md: Decimal money, thiserror errors,
 # proptest for invariants).

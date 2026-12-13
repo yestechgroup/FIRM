@@ -78,7 +78,7 @@ The same table is in `ROADMAP.md` and the epic (#4).
 
 - codegraph is pinned by git rev in `Cargo.toml`, and the wrapper's
   `CODEGRAPH_REV` (`firm-graph/src/main.rs`) matches it. The rev must be
-  at or after `1e399fb` (the custom-endpoints fix); it is now `36b1239`.
+  at or after `1e399fb` (the custom-endpoints fix); it is now `1498c88`.
 - The Pherolang revision is the one codegraph carries.
 - The Rust toolchain in `rust-toolchain.toml` follows codegraph's.
 - Upgrades are deliberate, in their own commit: bump the rev in both
