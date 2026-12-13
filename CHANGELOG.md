@@ -18,6 +18,15 @@ All notable changes to FIRM are recorded here. The format follows
   date, and priority arrangements in force on a date. `firm.core.Uuid`
   carries ids in their DTOs.
 - `db/invariants.sql`: the `.ddd` design invariants as CHECK constraints.
+- Effective dates for claims and security over time (#27): `Holding` has
+  `effectiveFrom`/`effectiveTo` (an assignment is two holdings), and
+  `SecurityInterest` has a `dischargeDate`.
+- `db/date_order.sql`: every start/end date pair (holdings, ownership
+  interests and periods, entity founding and dissolution, issue and
+  maturity, security creation and discharge, guarantee and credit support
+  terms, intercreditor and priority periods) is ordered by a CHECK
+  constraint, answered as 422. End dates are inclusive, so a one-day period
+  is allowed.
 - `just migrate` (`ops/migrate.sh`) and a native Workers API suite
   (`just api`, `ops/workers-api.sh`) that boots the domain Workers and the
   gateway and runs `hurl/` through the gateway. CI runs it against a
@@ -117,6 +126,9 @@ All notable changes to FIRM are recorded here. The format follows
   #1 §4 waterfall, Kani proofs of the integer core, and a `kani` CI job.
 
 ### Changed
+- codegraph updated to `1498c88` (pherolang `292acea`): composite ranges
+  for `.mox`, a vendored Swagger UI (builds work offline), lifecycle and
+  constraint fixes.
 - Generation switched from the monolith with SeaORM to the Workers topology
   with the cornucopia persistence provider. `just check-generated` and
   `just api` need a migrated database (`just migrate`).

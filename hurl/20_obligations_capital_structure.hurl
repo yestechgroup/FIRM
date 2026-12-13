@@ -493,3 +493,95 @@ X-HTTP-Method-Override: QUERY
 HTTP 200
 [Asserts]
 jsonpath "$.data" count == 4
+
+# --- Dated holdings and date order (#27) ----------------------------------------
+
+# Ashgrove assigns a third of its mezzanine participation to Kestrel on
+# 1 April 2026: the assignor's holding of that share ends the day before,
+# the assignee's starts on it.
+POST {{base_url}}/api/v1/obligations/holding
+Authorization: Bearer {{api_key}}
+{
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
+  "financial_obligation_id": "{{mezz_id}}",
+  "holder_id": "{{ashgrove_id}}",
+  "principal_held": "500000.00",
+  "effective_from": "2025-07-01",
+  "effective_to": "2026-03-31"
+}
+
+HTTP 201
+[Captures]
+assigned_share_id: jsonpath "$.data.id"
+
+POST {{base_url}}/api/v1/obligations/holding
+Authorization: Bearer {{api_key}}
+{
+  "structure_id": "{{structure_id}}",
+  "provenance": "VERIFIED",
+  "provenance_source": "Transfer certificate dated 1 April 2026",
+  "financial_obligation_id": "{{mezz_id}}",
+  "holder_id": "{{kestrel_id}}",
+  "principal_held": "500000.00",
+  "effective_from": "2026-04-01"
+}
+
+HTTP 201
+
+GET {{base_url}}/api/v1/obligations/holding/{{assigned_share_id}}
+Authorization: Bearer {{api_key}}
+
+HTTP 200
+[Asserts]
+jsonpath "$.data.effective_from" == "2025-07-01"
+jsonpath "$.data.effective_to" == "2026-03-31"
+
+# A holding cannot end before it starts (db/date_order.sql) ...
+POST {{base_url}}/api/v1/obligations/holding
+Authorization: Bearer {{api_key}}
+{
+  "structure_id": "{{structure_id}}",
+  "provenance": "ASSUMPTION",
+  "financial_obligation_id": "{{mezz_id}}",
+  "holder_id": "{{kestrel_id}}",
+  "effective_from": "2026-04-01",
+  "effective_to": "2026-03-31"
+}
+
+HTTP 422
+[Asserts]
+jsonpath "$.error.message" contains "holding_period_ordered"
+
+# ... but a one-day holding is fine: end dates are inclusive.
+POST {{base_url}}/api/v1/obligations/holding
+Authorization: Bearer {{api_key}}
+{
+  "structure_id": "{{structure_id}}",
+  "provenance": "ASSUMPTION",
+  "financial_obligation_id": "{{mezz_id}}",
+  "holder_id": "{{larch_id}}",
+  "effective_from": "2026-04-01",
+  "effective_to": "2026-04-01"
+}
+
+HTTP 201
+
+# An obligation cannot mature before it is drawn or issued.
+POST {{base_url}}/api/v1/obligations/financial-obligation
+Authorization: Bearer {{api_key}}
+{
+  "structure_id": "{{structure_id}}",
+  "provenance": "ASSUMPTION",
+  "name": "Loan maturing before drawdown",
+  "instrument_kind": "LOAN",
+  "obligor_id": "{{obligor_id}}",
+  "currency": "NZD",
+  "notional_principal": "100000.00",
+  "initial_exchange_date": "2026-01-01",
+  "maturity_date": "2025-12-31"
+}
+
+HTTP 422
+[Asserts]
+jsonpath "$.error.message" contains "financial_obligation_issued_before_maturity"

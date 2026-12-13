@@ -73,10 +73,12 @@
 //   an amount needs its currency. Non-negative amounts, percentages
 //   within 0–100 and agreement between records are checked by `firm-model`
 //   (#27, #29).
-// - Date ranges: effective-from ≤ effective-to is not enforced. A
-//   DATERANGE column would carry it, but the `.mox` ingest has no range
-//   type (classifier.toml ranges apply to JSON Schema only), so periods
-//   stay two date columns until codegraph supports ranges for `.mox`.
+// - Date ranges: every start/end pair is ordered by a CHECK constraint
+//   (db/date_order.sql, HTTP 422). codegraph can store a pair as one
+//   range column (classifier.toml [[composite_ranges]], now applied to
+//   `.mox`), but its codec is half-open, `[start, end)`, while FIRM's end
+//   dates are inclusive (a last day, an expiry date), so the pairs stay
+//   two DATE columns.
 
 import "structures.mox";
 import "../core/core.mox";

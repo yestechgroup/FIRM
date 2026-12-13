@@ -436,3 +436,24 @@ jsonpath "$.data" count == 4
 jsonpath "$.data[*].arrangement_id" contains "{{pari_passu_id}}"
 jsonpath "$.data[*].arrangement_id" not contains "{{letter_id}}"
 jsonpath "$.data[?(@.arrangement_id == '{{property_priority_id}}')].effective_from" nth 0 == "2024-03-02"
+
+# --- Date order (#27, db/date_order.sql) ----------------------------------------
+
+# An arrangement cannot end before it starts.
+POST {{base_url}}/api/v1/priority/priority-arrangement
+Authorization: Bearer {{api_key}}
+{
+  "structure_id": "{{structure_id}}",
+  "senior_id": "{{loan_a_id}}",
+  "junior_id": "{{loan_b_id}}",
+  "relation": "RANKS_AHEAD",
+  "basis": "CONTRACT",
+  "asset_pool": [],
+  "effective_from": "2025-07-01",
+  "effective_to": "2025-06-30",
+  "provenance": "ASSUMPTION"
+}
+
+HTTP 422
+[Asserts]
+jsonpath "$.error.message" contains "priority_arrangement_period_ordered"

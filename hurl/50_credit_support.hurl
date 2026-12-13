@@ -258,3 +258,22 @@ HTTP 200
 [Asserts]
 jsonpath "$.data" count == 1
 jsonpath "$.data[0].support_id" == "{{lc_id}}"
+
+# --- Date order (#27, db/date_order.sql) ----------------------------------------
+
+# A guarantee cannot expire before it takes effect.
+POST {{base_url}}/api/v1/credit_support/guarantee
+Authorization: Bearer {{api_key}}
+{
+  "structure_id": "{{structure_id}}",
+  "provenance": "ASSUMPTION",
+  "name": "Guarantee expiring before it starts",
+  "guarantor_id": "{{parent_id}}",
+  "covered_obligations": ["{{loan_id}}"],
+  "effective_date": "2026-01-01",
+  "expiry_date": "2025-12-31"
+}
+
+HTTP 422
+[Asserts]
+jsonpath "$.error.message" contains "guarantee_effective_before_expiry"
